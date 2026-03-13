@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { preapprovalApplications } from "../../route";
+import { db } from "@/lib/db";
+import { preapprovalApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { scoreApplication } from "@/lib/scoring";
 import { sendAdminNotification, sendBorrowerConfirmation } from "@/lib/email";
 
@@ -9,7 +11,10 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const application = preapprovalApplications.get(id);
+    const [application] = await db
+      .select()
+      .from(preapprovalApplications)
+      .where(eq(preapprovalApplications.id, id));
 
     if (!application) {
       return NextResponse.json(
@@ -20,15 +25,6 @@ export async function POST(
 
     const body = await request.json();
 
-    // Merge submission data
-    const merged = {
-      ...application,
-      ...body,
-      status: "submitted",
-      termsAccepted: "true",
-      updatedAt: new Date().toISOString(),
-    };
-
     // Calculate decision using scoring engine
     const scoringResult = scoreApplication({
       loanDetails: body.loanDetails,
@@ -37,17 +33,31 @@ export async function POST(
       guarantors: body.guarantors,
     });
 
-    merged.decision = scoringResult.decision;
-    merged.score = scoringResult.score;
-    merged.decisionReason = scoringResult.reasons.join("; ");
-
-    preapprovalApplications.set(id, merged);
+    // Merge and save
+    const [updated] = await db
+      .update(preapprovalApplications)
+      .set({
+        loanDetails: body.loanDetails,
+        propertyInfo: body.propertyInfo,
+        entityInfo: body.entityInfo,
+        assets: body.assets,
+        guarantors: body.guarantors,
+        additionalComments: body.additionalComments,
+        status: "submitted",
+        termsAccepted: "true",
+        decision: scoringResult.decision,
+        score: scoringResult.score,
+        decisionReason: scoringResult.reasons.join("; "),
+        updatedAt: new Date(),
+      })
+      .where(eq(preapprovalApplications.id, id))
+      .returning();
 
     // Send notification emails (fire and forget)
-    sendAdminNotification(merged).catch((err) =>
+    sendAdminNotification(updated as any).catch((err) =>
       console.error("Failed to send admin notification:", err)
     );
-    sendBorrowerConfirmation(merged).catch((err) =>
+    sendBorrowerConfirmation(updated as any).catch((err) =>
       console.error("Failed to send borrower confirmation:", err)
     );
 

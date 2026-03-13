@@ -1,0 +1,261 @@
+import {
+  pgTable,
+  varchar,
+  text,
+  integer,
+  boolean,
+  timestamp,
+  jsonb,
+  index,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+// ========================================
+// QUICK APPLICATIONS (Tier 1 — Quick App)
+// ========================================
+export const quickApplications = pgTable(
+  "quick_applications",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'QA-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    fullName: text("full_name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    loanType: text("loan_type").notNull(),
+    propertyState: text("property_state").notNull(),
+    propertyValue: text("property_value").notNull(),
+    financingNeeded: text("financing_needed").notNull(),
+    experienceLevel: text("experience_level").notNull(),
+    closingTimeline: text("closing_timeline").notNull(),
+    entityName: text("entity_name"),
+    propertyAddress: text("property_address"),
+    rehabBudget: text("rehab_budget"),
+    monthlyRent: text("monthly_rent"),
+    creditScoreRange: text("credit_score_range"),
+    linkedPrequalId: varchar("linked_prequal_id"),
+    linkedFullAppId: varchar("linked_full_app_id"),
+    score: integer("score"),
+    decision: text("decision"),
+    status: text("status").notNull().default("submitted"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmTerm: text("utm_term"),
+    utmContent: text("utm_content"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_quick_apps_email").on(table.email),
+    index("idx_quick_apps_status").on(table.status),
+    index("idx_quick_apps_created").on(table.createdAt),
+  ]
+);
+
+// ========================================
+// PRE-APPROVAL APPLICATIONS (Tier 2 — Pre-Qual)
+// ========================================
+export const preapprovalApplications = pgTable(
+  "preapproval_applications",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(
+        sql`'USDV-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`
+      ),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    email: text("email"),
+    phone: text("phone"),
+    loanDetails: jsonb("loan_details"),
+    propertyInfo: jsonb("property_info"),
+    entityInfo: jsonb("entity_info"),
+    assets: jsonb("assets"),
+    guarantors: jsonb("guarantors"),
+    additionalComments: text("additional_comments"),
+    termsAccepted: text("terms_accepted"),
+    status: text("status").notNull().default("draft"),
+    statusReason: text("status_reason"),
+    currentStep: integer("current_step").notNull().default(0),
+    decision: text("decision"),
+    decisionReason: text("decision_reason"),
+    score: integer("score"),
+    adminNotes: text("admin_notes"),
+    assignedTo: text("assigned_to"),
+    lastContactedAt: timestamp("last_contacted_at"),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmTerm: text("utm_term"),
+    utmContent: text("utm_content"),
+    refSource: text("ref_source"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_preapproval_email").on(table.email),
+    index("idx_preapproval_status").on(table.status),
+    index("idx_preapproval_created").on(table.createdAt),
+  ]
+);
+
+// ========================================
+// FULL APPLICATIONS (Tier 3 — Comprehensive)
+// ========================================
+export const fullApplications = pgTable(
+  "full_applications",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(
+        sql`'USDV-FA-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`
+      ),
+    linkedPrequalId: varchar("linked_prequal_id"),
+    linkedQuickAppId: varchar("linked_quick_app_id"),
+    status: text("status").notNull().default("draft"),
+    currentSection: integer("current_section").notNull().default(0),
+    loanType: text("loan_type"),
+    entityInfo: jsonb("entity_info"),
+    ownershipStructure: jsonb("ownership_structure"),
+    primaryGuarantor: jsonb("primary_guarantor"),
+    additionalGuarantors: jsonb("additional_guarantors"),
+    backgroundAnswers: jsonb("background_answers"),
+    financialStatement: jsonb("financial_statement"),
+    financialStatementFile: text("financial_statement_file"),
+    experience: jsonb("experience"),
+    sreoOwned: jsonb("sreo_owned"),
+    sreoSold: jsonb("sreo_sold"),
+    trackRecordFile: text("track_record_file"),
+    properties: jsonb("properties"),
+    scopeOfWork: jsonb("scope_of_work"),
+    scopeOfWorkFiles: jsonb("scope_of_work_files"),
+    thirdPartyContacts: jsonb("third_party_contacts"),
+    documents: jsonb("documents"),
+    certificationSigned: boolean("certification_signed").default(false),
+    creditAuthSigned: boolean("credit_auth_signed").default(false),
+    signatureName: text("signature_name"),
+    signatureDate: timestamp("signature_date"),
+    adminNotes: text("admin_notes"),
+    assignedTo: text("assigned_to"),
+    submittedAt: timestamp("submitted_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_full_apps_status").on(table.status),
+    index("idx_full_apps_created").on(table.createdAt),
+    index("idx_full_apps_prequal").on(table.linkedPrequalId),
+    index("idx_full_apps_quickapp").on(table.linkedQuickAppId),
+  ]
+);
+
+// ========================================
+// BORROWER LEADS (legacy lead capture)
+// ========================================
+export const borrowerLeads = pgTable(
+  "borrower_leads",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(
+        sql`'LEAD-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`
+      ),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone").notNull(),
+    propertyType: text("property_type").notNull(),
+    loanAmount: text("loan_amount").notNull(),
+    propertyAddress: text("property_address"),
+    timeline: text("timeline"),
+    message: text("message"),
+    formType: text("form_type").notNull(),
+    utmSource: text("utm_source"),
+    utmMedium: text("utm_medium"),
+    utmCampaign: text("utm_campaign"),
+    utmTerm: text("utm_term"),
+    utmContent: text("utm_content"),
+    refSource: text("ref_source"),
+    honeypot: text("honeypot"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_borrower_leads_email").on(table.email),
+    index("idx_borrower_leads_created").on(table.createdAt),
+  ]
+);
+
+// ========================================
+// ADMIN USERS
+// ========================================
+export const adminUsers = pgTable(
+  "admin_users",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    email: text("email").notNull().unique(),
+    passwordHash: text("password_hash").notNull(),
+    firstName: text("first_name"),
+    lastName: text("last_name"),
+    role: text("role").notNull().default("admin"),
+    isActive: text("is_active").notNull().default("true"),
+    lastLoginAt: timestamp("last_login_at"),
+    lastLoginIp: text("last_login_ip"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [index("idx_admin_users_email").on(table.email)]
+);
+
+// ========================================
+// ADMIN SESSIONS (not in original SQL — needed for auth)
+// ========================================
+export const adminSessions = pgTable("admin_sessions", {
+  id: varchar("id").primaryKey(),
+  userId: varchar("user_id").notNull(),
+  email: text("email").notNull(),
+  role: text("role").notNull(),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+// ========================================
+// ACTIVITY LOGS (Audit Trail)
+// ========================================
+export const activityLogs = pgTable(
+  "activity_logs",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    applicationId: varchar("application_id").notNull(),
+    activityType: text("activity_type").notNull(),
+    description: text("description").notNull(),
+    previousValue: jsonb("previous_value"),
+    newValue: jsonb("new_value"),
+    performedBy: text("performed_by"),
+    performedByName: text("performed_by_name"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_activity_logs_app").on(table.applicationId),
+    index("idx_activity_logs_created").on(table.createdAt),
+  ]
+);
+
+// Type exports for use in API routes
+export type QuickApplication = typeof quickApplications.$inferSelect;
+export type NewQuickApplication = typeof quickApplications.$inferInsert;
+export type PreapprovalApplication =
+  typeof preapprovalApplications.$inferSelect;
+export type NewPreapprovalApplication =
+  typeof preapprovalApplications.$inferInsert;
+export type FullApplication = typeof fullApplications.$inferSelect;
+export type NewFullApplication = typeof fullApplications.$inferInsert;
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type NewAdminUser = typeof adminUsers.$inferInsert;
+export type AdminSession = typeof adminSessions.$inferSelect;
+export type ActivityLog = typeof activityLogs.$inferSelect;

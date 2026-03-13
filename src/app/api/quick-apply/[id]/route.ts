@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { quickApplications } from "../route";
+import { db } from "@/lib/db";
+import { quickApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 export async function GET(
   request: NextRequest,
@@ -7,7 +9,10 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const application = quickApplications.get(id);
+    const [application] = await db
+      .select()
+      .from(quickApplications)
+      .where(eq(quickApplications.id, id));
 
     if (!application) {
       return NextResponse.json(

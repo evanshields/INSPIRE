@@ -1,22 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { adminUsers, adminSessions } from "../auth/route";
+import { getAuthUser } from "@/lib/db/admin-auth";
 
 // GET /api/admin/session — check current session
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get("admin_session")?.value;
+  const user = await getAuthUser(request);
 
-  if (!token) {
-    return NextResponse.json({ authenticated: false });
-  }
-
-  const session = adminSessions.get(token);
-  if (!session || session.expiresAt < Date.now()) {
-    if (session) adminSessions.delete(token);
-    return NextResponse.json({ authenticated: false });
-  }
-
-  const user = adminUsers.get(session.userId);
-  if (!user || user.isActive !== "true") {
+  if (!user) {
     return NextResponse.json({ authenticated: false });
   }
 

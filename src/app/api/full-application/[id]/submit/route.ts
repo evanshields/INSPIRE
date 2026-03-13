@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fullApplications } from "../../route";
+import { db } from "@/lib/db";
+import { fullApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 import { sendAdminNotification } from "@/lib/email";
 
 // POST /api/full-application/:id/submit
@@ -9,7 +11,10 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const application = fullApplications.get(id);
+    const [application] = await db
+      .select()
+      .from(fullApplications)
+      .where(eq(fullApplications.id, id));
 
     if (!application) {
       return NextResponse.json(
@@ -32,28 +37,34 @@ export async function POST(
       );
     }
 
-    application.status = "submitted";
-    application.submittedAt = new Date().toISOString();
-    application.updatedAt = new Date().toISOString();
-    fullApplications.set(id, application);
+    await db
+      .update(fullApplications)
+      .set({
+        status: "submitted",
+        submittedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(fullApplications.id, id));
 
     // Send admin notification (non-blocking)
-    const nameParts = (application.primaryGuarantor?.fullName || "").split(" ");
+    const guarantor = application.primaryGuarantor as any;
+    const properties = application.properties as any[];
+    const nameParts = (guarantor?.fullName || "").split(" ");
     sendAdminNotification({
       id,
       firstName: nameParts[0] || null,
       lastName: nameParts.slice(1).join(" ") || null,
-      email: application.primaryGuarantor?.email || null,
-      phone: application.primaryGuarantor?.phone || null,
+      email: guarantor?.email || null,
+      phone: guarantor?.phone || null,
       decision: null,
       score: null,
       decisionReason: null,
-      loanDetails: { loanType: application.loanType },
-      propertyInfo: application.properties?.[0] ? {
-        address: application.properties[0].address,
-        city: application.properties[0].city,
-        state: application.properties[0].state,
-        requestedLoanAmount: application.properties[0].financingNeeded,
+      loanDetails: { loanType: application.loanType || undefined },
+      propertyInfo: properties?.[0] ? {
+        address: properties[0].address,
+        city: properties[0].city,
+        state: properties[0].state,
+        requestedLoanAmount: properties[0].financingNeeded,
       } : null,
       guarantors: null,
     }).catch((err) => console.error("Failed to send admin notification:", err));

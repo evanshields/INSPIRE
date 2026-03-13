@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { fullApplications } from "../route";
+import { db } from "@/lib/db";
+import { fullApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 // GET /api/full-application/:id — retrieve application
 export async function GET(
@@ -8,7 +10,10 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
-    const application = fullApplications.get(id);
+    const [application] = await db
+      .select()
+      .from(fullApplications)
+      .where(eq(fullApplications.id, id));
 
     if (!application) {
       return NextResponse.json(
@@ -19,14 +24,16 @@ export async function GET(
 
     // Mask SSN if present
     const masked = { ...application };
-    if (masked.primaryGuarantor?.ssn) {
+    const guarantor = masked.primaryGuarantor as any;
+    if (guarantor?.ssn) {
       masked.primaryGuarantor = {
-        ...masked.primaryGuarantor,
-        ssn: "***-**-" + masked.primaryGuarantor.ssn.slice(-4),
+        ...guarantor,
+        ssn: "***-**-" + guarantor.ssn.slice(-4),
       };
     }
-    if (masked.additionalGuarantors) {
-      masked.additionalGuarantors = masked.additionalGuarantors.map((g: any) => ({
+    const addlGuarantors = masked.additionalGuarantors as any[];
+    if (addlGuarantors) {
+      masked.additionalGuarantors = addlGuarantors.map((g: any) => ({
         ...g,
         ssn: g.ssn ? "***-**-" + g.ssn.slice(-4) : undefined,
       }));
@@ -49,16 +56,21 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const application = fullApplications.get(id);
 
-    if (!application) {
+    // Check current status
+    const [existing] = await db
+      .select({ status: fullApplications.status })
+      .from(fullApplications)
+      .where(eq(fullApplications.id, id));
+
+    if (!existing) {
       return NextResponse.json(
         { success: false, message: "Application not found" },
         { status: 404 }
       );
     }
 
-    if (application.status !== "draft") {
+    if (existing.status !== "draft") {
       return NextResponse.json(
         { success: false, message: "Cannot update submitted application" },
         { status: 400 }
@@ -66,13 +78,27 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const updated = {
-      ...application,
-      ...body,
-      updatedAt: new Date().toISOString(),
-    };
 
-    fullApplications.set(id, updated);
+    // Build update — only set known columns
+    const updateData: Record<string, any> = { updatedAt: new Date() };
+    const allowedFields = [
+      "loanType", "currentSection", "entityInfo", "ownershipStructure",
+      "primaryGuarantor", "additionalGuarantors", "backgroundAnswers",
+      "financialStatement", "financialStatementFile", "experience",
+      "sreoOwned", "sreoSold", "trackRecordFile", "properties",
+      "scopeOfWork", "scopeOfWorkFiles", "thirdPartyContacts", "documents",
+      "certificationSigned", "creditAuthSigned", "signatureName", "signatureDate",
+    ];
+    for (const field of allowedFields) {
+      if (body[field] !== undefined) {
+        updateData[field] = body[field];
+      }
+    }
+
+    await db
+      .update(fullApplications)
+      .set(updateData)
+      .where(eq(fullApplications.id, id));
 
     return NextResponse.json({
       success: true,

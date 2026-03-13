@@ -1,41 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-
-// In-memory admin users — will be replaced with database
-const adminUsers = new Map<string, {
-  id: string;
-  email: string;
-  passwordHash: string;
-  firstName: string | null;
-  lastName: string | null;
-  role: string;
-  isActive: string;
-  lastLoginAt: string | null;
-  createdAt: string;
-}>();
-
-// In-memory sessions
-const adminSessions = new Map<string, { userId: string; expiresAt: number }>();
-
-export { adminUsers, adminSessions };
-
-// Seed a default admin user if none exist
-function ensureDefaultAdmin() {
-  if (adminUsers.size === 0) {
-    const id = crypto.randomUUID();
-    adminUsers.set(id, {
-      id,
-      email: "admin@usdvcapital.com",
-      passwordHash: hashPassword("admin123"),
-      firstName: "Admin",
-      lastName: null,
-      role: "superadmin",
-      isActive: "true",
-      lastLoginAt: null,
-      createdAt: new Date().toISOString(),
-    });
-  }
-}
+import { db } from "@/lib/db";
+import { adminUsers, adminSessions } from "@/lib/db/schema";
+import { eq, and } from "drizzle-orm";
 
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
@@ -45,10 +12,28 @@ function generateSessionToken(): string {
   return crypto.randomBytes(32).toString("hex");
 }
 
+// Seed default admin if none exist
+async function ensureDefaultAdmin() {
+  const [existing] = await db
+    .select({ id: adminUsers.id })
+    .from(adminUsers)
+    .limit(1);
+
+  if (!existing) {
+    await db.insert(adminUsers).values({
+      email: "admin@usdvcapital.com",
+      passwordHash: hashPassword("admin123"),
+      firstName: "Admin",
+      role: "superadmin",
+      isActive: "true",
+    });
+  }
+}
+
 // POST /api/admin/auth — login
 export async function POST(request: NextRequest) {
   try {
-    ensureDefaultAdmin();
+    await ensureDefaultAdmin();
     const { email, password } = await request.json();
 
     if (!email || !password) {
@@ -58,9 +43,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const user = Array.from(adminUsers.values()).find(
-      (u) => u.email === email && u.isActive === "true"
-    );
+    const [user] = await db
+      .select()
+      .from(adminUsers)
+      .where(and(eq(adminUsers.email, email), eq(adminUsers.isActive, "true")));
 
     if (!user || user.passwordHash !== hashPassword(password)) {
       return NextResponse.json(
@@ -70,12 +56,22 @@ export async function POST(request: NextRequest) {
     }
 
     // Update last login
-    user.lastLoginAt = new Date().toISOString();
+    await db
+      .update(adminUsers)
+      .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+      .where(eq(adminUsers.id, user.id));
 
     const token = generateSessionToken();
-    adminSessions.set(token, {
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    await db.insert(adminSessions).values({
+      id: token,
       userId: user.id,
-      expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
+      email: user.email,
+      role: user.role,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      expiresAt,
     });
 
     const response = NextResponse.json({

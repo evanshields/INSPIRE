@@ -1,11 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { preapprovalApplications } from "../../preapproval/route";
-
-// Dynamic import to avoid circular deps at module level
-async function getQuickApps() {
-  const mod = await import("../../quick-apply/route");
-  return mod.quickApplications;
-}
+import { db } from "@/lib/db";
+import { quickApplications, preapprovalApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 // GET /api/full-application/prefill?ref=QA-xxx or ref=USDV-xxx
 export async function GET(request: NextRequest) {
@@ -21,13 +17,16 @@ export async function GET(request: NextRequest) {
     let prefillData: any = {};
 
     if (ref.startsWith("QA-")) {
-      const quickApps = await getQuickApps();
-      const qa = quickApps.get(ref);
+      const [qa] = await db
+        .select()
+        .from(quickApplications)
+        .where(eq(quickApplications.id, ref));
+
       if (qa) {
         prefillData = {
           linkedQuickAppId: ref,
           primaryGuarantor: {
-            fullName: qa.fullName || `${qa.firstName || ""} ${qa.lastName || ""}`.trim(),
+            fullName: qa.fullName,
             email: qa.email,
             phone: qa.phone,
           },
@@ -36,8 +35,13 @@ export async function GET(request: NextRequest) {
         };
       }
     } else if (ref.startsWith("USDV-")) {
-      const prequal = preapprovalApplications.get(ref);
+      const [prequal] = await db
+        .select()
+        .from(preapprovalApplications)
+        .where(eq(preapprovalApplications.id, ref));
+
       if (prequal) {
+        const loanDetails = prequal.loanDetails as any;
         prefillData = {
           linkedPrequalId: ref,
           primaryGuarantor: {
@@ -46,8 +50,8 @@ export async function GET(request: NextRequest) {
             phone: prequal.phone,
           },
           entityInfo: prequal.entityInfo || {},
-          loanType: prequal.loanType || prequal.loanDetails?.loanType || null,
-          properties: prequal.properties || [],
+          loanType: loanDetails?.loanType || null,
+          properties: [],
         };
       }
     }

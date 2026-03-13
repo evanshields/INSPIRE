@@ -1,15 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "crypto";
-
-// In-memory store — will be replaced with database when Drizzle is configured
-const fullApplications = new Map<string, any>();
-
-export { fullApplications };
-
-function generateId(): string {
-  return "FA-" + crypto.randomBytes(4).toString("hex").toUpperCase();
-}
+import { db } from "@/lib/db";
+import { fullApplications } from "@/lib/db/schema";
 
 const createSchema = z.object({
   loanType: z.string().min(1),
@@ -24,23 +16,19 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validated = createSchema.parse(body);
 
-    const id = generateId();
-    const application = {
-      id,
-      loanType: validated.loanType,
-      transactionType: validated.transactionType || null,
-      linkedPrequalId: validated.linkedPrequalId || null,
-      linkedQuickAppId: validated.linkedQuickAppId || null,
-      status: "draft",
-      currentSection: 0,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-
-    fullApplications.set(id, application);
+    const [inserted] = await db
+      .insert(fullApplications)
+      .values({
+        loanType: validated.loanType,
+        linkedPrequalId: validated.linkedPrequalId || null,
+        linkedQuickAppId: validated.linkedQuickAppId || null,
+        status: "draft",
+        currentSection: 0,
+      })
+      .returning({ id: fullApplications.id });
 
     return NextResponse.json(
-      { success: true, application: { id }, message: "Application created" },
+      { success: true, application: { id: inserted.id }, message: "Application created" },
       { status: 201 }
     );
   } catch (error: any) {

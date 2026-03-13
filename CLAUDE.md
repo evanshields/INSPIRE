@@ -41,7 +41,7 @@ There is no test suite configured yet.
 
 **Forms:** Use `react-hook-form` + `zod` + `@hookform/resolvers` for form validation. Custom Form components in `src/components/ui/form.tsx`. Zod v4 uses `{ message: "..." }` not `{ required_error: "..." }` for enums.
 
-**Storage:** Currently in-memory Maps for all API routes (quick-apply, preapproval, full-application, admin). Will be replaced with Drizzle + database when configured. No `.env` or database yet.
+**Database:** Drizzle ORM + Supabase (PostgreSQL). Schema in `src/lib/db/schema.ts` (7 tables). Connection in `src/lib/db/index.ts` (postgres.js driver, `prepare: false` for transaction pooler). Config in `drizzle.config.ts`. Push schema with `DIRECT_URL=... npx drizzle-kit push`. Shared admin auth helper in `src/lib/db/admin-auth.ts`.
 
 **Scoring:** `src/lib/scoring.ts` — `scoreApplication(data: ScoringInput): ScoringResult`. Input expects nested objects: `loanDetails`, `propertyInfo`, `assets`, `guarantors`. Result has `.score` (not `.totalScore`).
 

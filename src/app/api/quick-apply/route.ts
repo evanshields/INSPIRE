@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import crypto from "crypto";
+import { db } from "@/lib/db";
+import { quickApplications } from "@/lib/db/schema";
 import { sendQuickAppConfirmation } from "@/lib/email";
 
 const quickAppSubmitSchema = z.object({
@@ -18,28 +19,30 @@ const quickAppSubmitSchema = z.object({
   utmCampaign: z.string().optional(),
 });
 
-// In-memory store — will be replaced with database when Drizzle is configured
-const quickApplications = new Map<string, any>();
-
-export { quickApplications };
-
-function generateId(): string {
-  return "QA-" + crypto.randomBytes(4).toString("hex").toUpperCase();
-}
-
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validated = quickAppSubmitSchema.parse(body);
 
-    const id = generateId();
-    const application = {
-      id,
-      ...validated,
-      createdAt: new Date().toISOString(),
-    };
+    const [inserted] = await db
+      .insert(quickApplications)
+      .values({
+        fullName: validated.fullName,
+        email: validated.email,
+        phone: validated.phone,
+        loanType: validated.loanType,
+        propertyState: validated.propertyState,
+        propertyValue: validated.propertyValue,
+        financingNeeded: validated.financingNeeded,
+        experienceLevel: validated.experienceLevel,
+        closingTimeline: validated.closingTimeline,
+        utmSource: validated.utmSource,
+        utmMedium: validated.utmMedium,
+        utmCampaign: validated.utmCampaign,
+      })
+      .returning({ id: quickApplications.id });
 
-    quickApplications.set(id, application);
+    const id = inserted.id;
 
     // Send confirmation email (fire and forget)
     sendQuickAppConfirmation({
