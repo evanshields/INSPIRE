@@ -20,16 +20,31 @@ There is no test suite configured yet.
 **Path alias:** `@/*` → `./src/*`
 
 **Structure:**
-- `src/app/` — Next.js App Router pages and layouts
+- `src/app/(public)/` — Borrower-facing pages (landing, /apply, /prequal, /application, /schedule-call, /my-applications)
+- `src/app/(internal)/` — Internal team pages (/admin dashboard)
+- `src/app/api/` — API routes (quick-apply, preapproval, full-application, admin, my-applications)
+- `src/components/borrow/` — Borrower page components (HeroSection, LoanCalculator, etc.)
 - `src/components/ui/` — shadcn/ui components (added via `npx shadcn add <component>`)
-- `src/lib/utils.ts` — `cn()` utility for merging Tailwind classes
+- `src/lib/` — Shared modules (constants, scoring, email, encryption, utils)
 
 ## Key Patterns
 
 **Component variants** use `class-variance-authority` (CVA) + `@base-ui/react` primitives. See [src/components/ui/button.tsx](src/components/ui/button.tsx) as the reference implementation.
 
-**Theming:** CSS custom properties in [src/app/globals.css](src/app/globals.css) using oklch color space. Light/dark mode is handled via `@media (prefers-color-scheme: dark)` with CSS variable overrides.
+**base-ui differences from Radix:**
+- Button has NO `asChild` prop — use `buttonVariants()` + `<Link>` instead
+- Select `onValueChange` receives `string | null` — guard with `(v) => v && handler(v)`
+- Slider `onValueChange` receives `number | readonly number[]` — use `Array.isArray(v) ? v[0] : v`
+- Checkbox uses `checked`/`onCheckedChange` from `@base-ui/react/checkbox`
 
-**Forms:** Use `react-hook-form` + `zod` + `@hookform/resolvers` for form state and validation.
+**Theming:** 9 themes using oklch color space. Public layout forces `data-theme="usdv-capital"`. Internal layout uses user's chosen theme.
 
-**Backend:** Supabase is installed but not yet wired up. NextAuth is installed but not yet configured — both will need environment variables (`.env.local`) before use.
+**Forms:** Use `react-hook-form` + `zod` + `@hookform/resolvers` for form validation. Custom Form components in `src/components/ui/form.tsx`. Zod v4 uses `{ message: "..." }` not `{ required_error: "..." }` for enums.
+
+**Storage:** Currently in-memory Maps for all API routes (quick-apply, preapproval, full-application, admin). Will be replaced with Drizzle + database when configured. No `.env` or database yet.
+
+**Scoring:** `src/lib/scoring.ts` — `scoreApplication(data: ScoringInput): ScoringResult`. Input expects nested objects: `loanDetails`, `propertyInfo`, `assets`, `guarantors`. Result has `.score` (not `.totalScore`).
+
+**Email:** `src/lib/email.ts` — Uses Resend SDK. Requires `RESEND_API_KEY_BORROW` env var.
+
+**42 lending states** (not 50). Loan range $150K–$10M. SSN/EIN must be encrypted at rest (use `src/lib/encryption.ts`).

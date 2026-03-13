@@ -1,0 +1,358 @@
+// ========================================
+// Email Functions — Resend SDK
+// Ported from Replit borrow.usdvcapital.com
+// ========================================
+
+import { Resend } from "resend";
+import { DECISION_CONFIG } from "./constants";
+
+const resendApiKey = process.env.RESEND_API_KEY_BORROW || process.env.RESEND_API_KEY;
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
+const NOTIFICATION_EMAIL = process.env.NOTIFICATION_EMAIL || "todd@usdvcapital.com";
+const FROM_EMAIL = process.env.FROM_EMAIL || "notifications@borrow.usdvcapital.com";
+
+function escapeHtml(unsafe: string | null | undefined): string {
+  if (!unsafe) return "";
+  return String(unsafe)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+interface PreapprovalEmailData {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string | null;
+  phone: string | null;
+  decision: string | null;
+  score: number | null;
+  decisionReason: string | null;
+  loanDetails: { loanType?: string; propertyType?: string } | null;
+  propertyInfo: {
+    address?: string;
+    city?: string;
+    state?: string;
+    zipCode?: string;
+    purchasePrice?: string;
+    currentValue?: string;
+    requestedLoanAmount?: string;
+  } | null;
+  guarantors: Array<{ creditScore?: string; experience?: string }> | null;
+}
+
+export async function sendAdminNotification(application: PreapprovalEmailData) {
+  if (!resend) {
+    console.log("Resend not configured - skipping email notification");
+    return;
+  }
+
+  const loanDetails = application.loanDetails || {};
+  const propertyInfo = application.propertyInfo || {};
+  const guarantors = application.guarantors || [];
+  const primaryGuarantor = guarantors[0] || {};
+
+  const decisionKey = application.decision as keyof typeof DECISION_CONFIG;
+  const config = DECISION_CONFIG[decisionKey];
+  const decisionLabel = config?.label || "Pending Review";
+  const decisionColor = config?.color || "#f59e0b";
+  const decisionBgColor = config?.bgColor || "#fffbeb";
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+    <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+        <tr><td align="center" style="padding: 40px 20px;">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+            <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+              <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+              <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+            </td></tr>
+            <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+            <tr><td style="padding: 32px 40px 16px 40px;">
+              <h2 style="margin: 0; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #000000;">New Pre-Approval Application</h2>
+            </td></tr>
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="background-color: ${decisionBgColor}; padding: 20px 24px; border-radius: 8px; border-left: 4px solid ${decisionColor};">
+                  <h3 style="margin: 0 0 8px 0; font-size: 16px; color: ${decisionColor}; font-weight: 600;">
+                    ${escapeHtml(decisionLabel)} <span style="color: #666; font-weight: normal;">(Score: ${application.score || "N/A"})</span>
+                  </h3>
+                  <p style="margin: 0; font-size: 14px; color: #555555; line-height: 1.5;">${escapeHtml(application.decisionReason)}</p>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <h3 style="margin: 0 0 12px 0; font-size: 14px; color: #0171E2; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Contact Information</h3>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f9fafb; border-radius: 6px;">
+                <tr><td style="padding: 16px 20px;">
+                  <p style="margin: 0 0 8px 0; font-size: 14px; color: #333;"><strong style="color: #666; font-weight: 500;">Name:</strong> ${escapeHtml(application.firstName)} ${escapeHtml(application.lastName)}</p>
+                  <p style="margin: 0 0 8px 0; font-size: 14px; color: #333;"><strong style="color: #666; font-weight: 500;">Email:</strong> <a href="mailto:${escapeHtml(application.email)}" style="color: #0171E2;">${escapeHtml(application.email)}</a></p>
+                  <p style="margin: 0; font-size: 14px; color: #333;"><strong style="color: #666; font-weight: 500;">Phone:</strong> ${escapeHtml(application.phone) || "Not provided"}</p>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td width="48%" valign="top">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; color: #0171E2; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Loan Details</h3>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f9fafb; border-radius: 6px;">
+                      <tr><td style="padding: 16px 20px;">
+                        <p style="margin: 0 0 8px 0; font-size: 13px; color: #333;"><strong style="color: #666;">Type:</strong> ${escapeHtml(loanDetails.loanType) || "Not specified"}</p>
+                        <p style="margin: 0; font-size: 13px; color: #333;"><strong style="color: #666;">Property:</strong> ${escapeHtml(loanDetails.propertyType) || "Not specified"}</p>
+                      </td></tr>
+                    </table>
+                  </td>
+                  <td width="4%"></td>
+                  <td width="48%" valign="top">
+                    <h3 style="margin: 0 0 12px 0; font-size: 14px; color: #0171E2; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Guarantor</h3>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f9fafb; border-radius: 6px;">
+                      <tr><td style="padding: 16px 20px;">
+                        <p style="margin: 0 0 8px 0; font-size: 13px; color: #333;"><strong style="color: #666;">Credit:</strong> ${escapeHtml(primaryGuarantor.creditScore) || "Not provided"}</p>
+                        <p style="margin: 0; font-size: 13px; color: #333;"><strong style="color: #666;">Experience:</strong> ${escapeHtml(primaryGuarantor.experience) || "N/A"} projects</p>
+                      </td></tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px;">
+              <h3 style="margin: 0 0 12px 0; font-size: 14px; color: #0171E2; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Property Information</h3>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f9fafb; border-radius: 6px;">
+                <tr><td style="padding: 16px 20px;">
+                  <p style="margin: 0 0 8px 0; font-size: 14px; color: #333;"><strong style="color: #666;">Address:</strong> ${escapeHtml(String(propertyInfo.address || "")) || "Not provided"}</p>
+                  <p style="margin: 0 0 8px 0; font-size: 14px; color: #333;"><strong style="color: #666;">Location:</strong> ${escapeHtml(String(propertyInfo.city || ""))}${propertyInfo.city && propertyInfo.state ? ", " : ""}${escapeHtml(String(propertyInfo.state || ""))} ${escapeHtml(String(propertyInfo.zipCode || ""))}</p>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top: 8px;">
+                    <tr>
+                      <td width="33%" style="font-size: 13px; color: #333;"><strong style="color: #666;">Purchase:</strong> ${escapeHtml(String(propertyInfo.purchasePrice || "N/A"))}</td>
+                      <td width="33%" style="font-size: 13px; color: #333;"><strong style="color: #666;">Loan:</strong> ${escapeHtml(String(propertyInfo.requestedLoanAmount || "N/A"))}</td>
+                      <td width="33%" style="font-size: 13px; color: #333;"><strong style="color: #666;">ARV:</strong> ${escapeHtml(String(propertyInfo.currentValue || "N/A"))}</td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px; text-align: center;">
+              <a href="https://borrow.usdvcapital.com/admin" style="display: inline-block; background-color: #0171E2; color: #ffffff; text-decoration: none; padding: 14px 36px; border-radius: 6px; font-weight: 600; font-size: 14px;">View in Admin Dashboard</a>
+            </td></tr>
+            <tr><td style="background-color: #000000; padding: 24px 40px; text-align: center;">
+              <p style="margin: 0 0 4px 0; font-size: 12px; color: #888888;">Application ID: <span style="color: #ffffff;">${escapeHtml(application.id)}</span></p>
+              <p style="margin: 0; font-size: 11px; color: #666666;">
+                <a href="https://borrow.usdvcapital.com" style="color: #0171E2; text-decoration: none;">borrow.usdvcapital.com</a>
+              </p>
+            </td></tr>
+          </table>
+        </td></tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  try {
+    const result = await resend.emails.send({
+      from: `USDV Capital <${FROM_EMAIL}>`,
+      to: [NOTIFICATION_EMAIL, "underwriting@usdvcapital.com"],
+      subject: `New Application: ${escapeHtml(application.firstName)} ${escapeHtml(application.lastName)} - ${decisionLabel}`,
+      html: emailHtml,
+    });
+    console.log("Admin notification email sent:", result.data?.id);
+  } catch (error) {
+    console.error("Failed to send admin notification email:", error);
+  }
+}
+
+export async function sendBorrowerConfirmation(
+  application: PreapprovalEmailData
+) {
+  if (!resend || !application.email) {
+    console.log("Resend not configured or no email - skipping borrower confirmation");
+    return;
+  }
+
+  const decisionKey = application.decision as keyof typeof DECISION_CONFIG;
+  const config = DECISION_CONFIG[decisionKey];
+  const decisionLabel = config?.label || "Under Review";
+  const decisionColor = config?.color || "#f59e0b";
+  const decisionBgColor = config?.bgColor || "#fffbeb";
+
+  const decisionMessage =
+    application.decision === "preliminarily_approved"
+      ? "Great news! Based on your application, you meet our initial lending criteria. Our team will reach out within 1 business day to discuss next steps and finalize your term sheet."
+      : application.decision === "needs_review"
+      ? "Your application is currently under review by our lending team. We'll contact you within 2 business days with an update."
+      : "Thank you for your application. While this particular loan may not fit our current programs, we'd love to discuss alternative options with you.";
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+    <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+        <tr><td align="center" style="padding: 40px 20px;">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+            <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+              <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+              <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+            </td></tr>
+            <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+            <tr><td style="padding: 40px 40px 24px 40px;">
+              <h2 style="margin: 0 0 16px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 26px; color: #000000;">Thank You for Your Application!</h2>
+              <p style="margin: 0; font-size: 16px; color: #555555; line-height: 1.6;">Dear ${escapeHtml(application.firstName)},</p>
+            </td></tr>
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <p style="margin: 0; font-size: 15px; color: #555555; line-height: 1.6;">We've received your pre-approval application and have completed our initial review.</p>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="background-color: ${decisionBgColor}; padding: 24px 28px; border-radius: 8px; border-left: 5px solid ${decisionColor};">
+                  <h3 style="margin: 0 0 12px 0; font-size: 18px; color: ${decisionColor}; font-weight: 700;">Status: ${escapeHtml(decisionLabel)}</h3>
+                  <p style="margin: 0; font-size: 15px; color: #444444; line-height: 1.6;">${decisionMessage}</p>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 8px 40px;">
+              <h3 style="margin: 0; font-size: 18px; color: #000000; font-family: Georgia, 'Times New Roman', serif;">What Happens Next?</h3>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="padding: 16px 0; border-bottom: 1px solid #eee;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td width="44" valign="top"><div style="width: 32px; height: 32px; background-color: #0171E2; border-radius: 50%; text-align: center; line-height: 32px; color: #ffffff; font-weight: 700; font-size: 14px;">1</div></td>
+                      <td valign="top">
+                        <p style="margin: 0 0 4px 0; font-size: 15px; color: #000000; font-weight: 600;">Personal Outreach</p>
+                        <p style="margin: 0; font-size: 14px; color: #666666;">A dedicated loan officer will call you within 1 business day</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+                <tr><td style="padding: 16px 0; border-bottom: 1px solid #eee;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td width="44" valign="top"><div style="width: 32px; height: 32px; background-color: #0171E2; border-radius: 50%; text-align: center; line-height: 32px; color: #ffffff; font-weight: 700; font-size: 14px;">2</div></td>
+                      <td valign="top">
+                        <p style="margin: 0 0 4px 0; font-size: 15px; color: #000000; font-weight: 600;">Term Sheet</p>
+                        <p style="margin: 0; font-size: 14px; color: #666666;">Receive your personalized term sheet within 48 hours</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+                <tr><td style="padding: 16px 0;">
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                    <tr>
+                      <td width="44" valign="top"><div style="width: 32px; height: 32px; background-color: #0171E2; border-radius: 50%; text-align: center; line-height: 32px; color: #ffffff; font-weight: 700; font-size: 14px;">3</div></td>
+                      <td valign="top">
+                        <p style="margin: 0 0 4px 0; font-size: 15px; color: #000000; font-weight: 600;">Fast Closing</p>
+                        <p style="margin: 0; font-size: 14px; color: #666666;">Close your loan in as little as 28 days - guaranteed!</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px; text-align: center;">
+              <a href="https://borrow.usdvcapital.com/schedule-call" style="display: inline-block; background-color: #0171E2; color: #ffffff; text-decoration: none; padding: 16px 48px; border-radius: 6px; font-weight: 600; font-size: 15px;">Schedule a Call</a>
+            </td></tr>
+            <tr><td style="padding: 0 40px 32px 40px; text-align: center;">
+              <p style="margin: 0; font-size: 13px; color: #888888;">Your Application ID</p>
+              <p style="margin: 4px 0 0 0; font-size: 16px; color: #000000; font-weight: 600; letter-spacing: 1px;">${escapeHtml(application.id)}</p>
+            </td></tr>
+            <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: #888888;">Questions? Reply to this email or call us at <span style="color: #ffffff;">(833) 990-USDV</span></p>
+              <p style="margin: 0; font-size: 12px; color: #666666;">
+                <a href="https://borrow.usdvcapital.com" style="color: #0171E2; text-decoration: none;">borrow.usdvcapital.com</a>
+              </p>
+              <p style="margin: 16px 0 0 0; font-size: 10px; color: #555555; letter-spacing: 2px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+            </td></tr>
+          </table>
+        </td></tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  try {
+    const result = await resend.emails.send({
+      from: `USDV Capital <${FROM_EMAIL}>`,
+      to: application.email,
+      subject: `Your USDV Capital Application - ${decisionLabel}`,
+      html: emailHtml,
+    });
+    console.log("Borrower confirmation email sent:", result.data?.id);
+  } catch (error) {
+    console.error("Failed to send borrower confirmation email:", error);
+  }
+}
+
+interface QuickAppEmailData {
+  id: string;
+  fullName: string;
+  email: string;
+  loanType: string;
+  propertyState: string;
+  propertyValue: string;
+  financingNeeded: string;
+}
+
+export async function sendQuickAppConfirmation(app: QuickAppEmailData) {
+  if (!resend || !app.email) return;
+
+  const loanTypeLabels: Record<string, string> = {
+    fix_and_flip: "Fix & Flip",
+    bridge: "Bridge Loan",
+    ground_up: "Ground-Up Construction",
+    dscr_rental: "DSCR Rental",
+    not_sure: "Not Sure Yet",
+  };
+
+  try {
+    const result = await resend.emails.send({
+      from: `USDV Capital <${FROM_EMAIL}>`,
+      to: app.email,
+      subject: "We Received Your Application - USDV Capital",
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+        <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+            <tr><td align="center" style="padding: 40px 20px;">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+                <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+                  <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+                  <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+                </td></tr>
+                <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+                <tr><td style="padding: 32px 40px;">
+                  <h2 style="margin: 0 0 16px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #000;">Thanks, ${escapeHtml(app.fullName.split(" ")[0])}!</h2>
+                  <p style="color: #333; font-size: 15px; line-height: 1.6;">We've received your application and our team is reviewing your deal now. You'll hear from us within 24 hours.</p>
+                  <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 24px 0; width: 100%; background: #f8f9fa; border-radius: 8px;">
+                    <tr><td style="padding: 16px;">
+                      <p style="margin: 0 0 8px; color: #666; font-size: 14px;"><strong>Loan Type:</strong> ${loanTypeLabels[app.loanType] || app.loanType}</p>
+                      <p style="margin: 0 0 8px; color: #666; font-size: 14px;"><strong>Property State:</strong> ${app.propertyState}</p>
+                      <p style="margin: 0 0 8px; color: #666; font-size: 14px;"><strong>Property Value:</strong> ${app.propertyValue}</p>
+                      <p style="margin: 0; color: #666; font-size: 14px;"><strong>Financing Needed:</strong> ${app.financingNeeded}</p>
+                    </td></tr>
+                  </table>
+                  <p style="color: #333; font-size: 15px; line-height: 1.6;">Want to speed things up? <a href="https://borrow.usdvcapital.com/prequal?prefill=${app.id}" style="color: #0171E2; font-weight: 600;">Complete our detailed pre-qualification</a> to get a faster decision.</p>
+                </td></tr>
+                <tr><td style="padding: 24px 40px; background: #f8f9fa; text-align: center;">
+                  <p style="margin: 0; font-size: 13px; color: #888;">USDV Capital | (833) 990-USDV</p>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+      `,
+    });
+    console.log("Quick app confirmation email sent:", result.data?.id);
+  } catch (error) {
+    console.error("Failed to send quick app confirmation email:", error);
+  }
+}
