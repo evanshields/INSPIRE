@@ -20,10 +20,10 @@ export default function GuaranteeSection() {
             Close in 28 Days—Or We Pay You $1,000
           </p>
           <p className="text-lg text-white/90 mb-8 max-w-2xl mx-auto">
-            Typical closing: 14-21 days for qualified borrowers. We&apos;re so confident in our streamlined process that we back every deal with our funding guarantee.
+            Because we work for you — not for one lender — we match every deal to the right institutional capital source and back our execution with a personal guarantee. Typical closing: 14–21 days. If we miss 28, we pay you $1,000. Period.
           </p>
           <Link
-            href="/prequal"
+            href="/apply"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
               "bg-white/10 backdrop-blur-sm text-white border-white/30 hover:bg-white/20"

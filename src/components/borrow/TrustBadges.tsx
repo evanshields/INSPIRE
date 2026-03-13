@@ -1,9 +1,9 @@
-import { Clock, FileText, DollarSign } from "lucide-react";
+import { Clock, ShieldCheck, FileText } from "lucide-react";
 
 const badges = [
   { icon: Clock, text: "Close in 28 Days or $1,000" },
-  { icon: FileText, text: "Typical: 14-21 Days" },
-  { icon: DollarSign, text: "$150K-$10M Loans" },
+  { icon: ShieldCheck, text: "No Tax Returns Required" },
+  { icon: FileText, text: "Term Sheet in 48 Hours" },
 ];
 
 export default function TrustBadges() {

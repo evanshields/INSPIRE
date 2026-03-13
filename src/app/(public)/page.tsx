@@ -57,12 +57,6 @@ export default function HomePage() {
             </a>
             <nav className="hidden md:flex items-center gap-6">
               <Link
-                href="/prequal"
-                className="text-sm font-medium hover:text-[#0171E2] transition-colors"
-              >
-                Get Pre-Qualified
-              </Link>
-              <Link
                 href="/schedule-call"
                 className="text-sm font-medium hover:text-[#0171E2] transition-colors"
               >
@@ -73,6 +67,12 @@ export default function HomePage() {
                 className="text-sm font-medium hover:text-[#0171E2] transition-colors"
               >
                 My Applications
+              </Link>
+              <Link
+                href="/apply"
+                className="text-sm font-medium text-white bg-[#0171E2] hover:bg-[#0160c0] px-4 py-2 rounded-md transition-colors"
+              >
+                Apply Now
               </Link>
             </nav>
           </div>

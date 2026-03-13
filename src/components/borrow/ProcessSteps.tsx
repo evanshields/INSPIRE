@@ -7,20 +7,21 @@ const steps = [
     icon: FileText,
     title: "Submit Application",
     description:
-      "Quick 5-minute online application with basic property and borrower information",
+      "3-minute online application. No tax returns required. We review your deal and match it to the right institutional capital source.",
   },
   {
     number: "2",
     icon: CheckCircle,
-    title: "Get Approved",
+    title: "Receive Your Term Sheet",
     description:
-      "Receive term sheet within 48 hours with clear terms and no hidden fees",
+      "Term sheet in 48 hours with clear terms, no hidden fees, and no runaround. You'll know exactly where you stand.",
   },
   {
     number: "3",
     icon: Zap,
-    title: "Close Fast",
-    description: "Funding in your account within 14 days guaranteed",
+    title: "Close — Guaranteed",
+    description:
+      "Close in 28 days or we pay you $1,000. Typical closing for qualified borrowers: 14–21 days.",
   },
 ];
 

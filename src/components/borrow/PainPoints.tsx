@@ -16,9 +16,9 @@ const painPoints = [
   },
   {
     icon: Scale,
-    title: "Speed Shouldn't Be a Luxury. It Should Be Standard.",
+    title: "One Lender. One Set of Guidelines. One Chance to Say No.",
     description:
-      "In real estate, timing is everything. Fast, reliable funding should be the norm, not the exception. You deserve a lender who moves as fast as you do.",
+      "Most lenders are locked into their own credit box. If your deal doesn't fit their template, you're out — regardless of how strong it is. You deserve a capital advisor who shops the full market for you.",
   },
 ];
 
@@ -32,14 +32,11 @@ export default function PainPoints() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
           {painPoints.map((point, index) => (
-            <Card
-              key={index}
-              className="border-l-4 border-l-destructive"
-            >
+            <Card key={index}>
               <CardContent className="p-6 md:p-8">
                 <div className="flex items-start gap-4 mb-4">
-                  <div className="flex-shrink-0 w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
-                    <point.icon className="h-6 w-6 text-destructive" />
+                  <div className="flex-shrink-0 w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
+                    <point.icon className="h-6 w-6 text-red-500" />
                   </div>
                 </div>
                 <h3 className="font-heading font-normal text-xl mb-3">

@@ -455,17 +455,17 @@ export default function PrequalWizard() {
                   <div className="flex flex-col items-center">
                     <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 transition-colors ${
                       isCompleted ? "bg-[#0171E2] border-[#0171E2] text-white"
-                        : isCurrent ? "border-[#0171E2] text-[#0171E2]"
-                        : "border-gray-300 text-gray-300"
+                        : isCurrent ? "border-[#0171E2] text-[#0171E2] bg-white"
+                        : "border-gray-300 text-gray-400"
                     }`}>
                       {isCompleted ? <Check className="w-5 h-5" /> : <Icon className="w-5 h-5" />}
                     </div>
-                    <span className={`text-xs mt-1 hidden md:block ${isCurrent ? "text-gray-900 font-medium" : "text-gray-400"}`}>
+                    <span className={`text-xs mt-1.5 hidden md:block ${isCompleted ? "text-[#0171E2]" : isCurrent ? "text-[#0171E2] font-medium" : "text-gray-400"}`}>
                       {step.title}
                     </span>
                   </div>
                   {index < STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 mx-2 ${isCompleted ? "bg-[#0171E2]" : "bg-gray-200"}`} />
+                    <div className={`flex-1 h-0.5 mx-2 ${isCompleted ? "bg-[#0171E2]" : "bg-gray-300"}`} />
                   )}
                 </div>
               );
@@ -778,16 +778,16 @@ export default function PrequalWizard() {
               </CardContent>
             </Card>
 
-            <div className="flex justify-between gap-4">
-              <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentStep === 0} className="w-32">
+            <div className="flex justify-between mt-6 gap-4">
+              <Button type="button" variant="outline" onClick={handlePrevious} disabled={currentStep === 0}>
                 <ArrowLeft className="w-4 h-4 mr-2" /> Previous
               </Button>
               {currentStep < 6 ? (
-                <Button type="button" onClick={handleNext} disabled={saving} className="w-32">
+                <Button type="button" onClick={handleNext} disabled={saving} className="bg-[#0171E2] hover:bg-[#0160c0]">
                   {saving ? "Saving..." : "Next"} <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={submitting} className="w-32">
+                <Button type="submit" disabled={submitting} className="bg-[#0171E2] hover:bg-[#0160c0]">
                   {submitting ? "Submitting..." : "Submit"}
                 </Button>
               )}

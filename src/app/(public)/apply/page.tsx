@@ -1,10 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -24,7 +23,6 @@ import {
   Check,
   Loader2,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 const LOAN_TYPE_OPTIONS = [
   { value: "fix_and_flip", label: "Fix & Flip", desc: "Short-term financing for purchase and renovation" },
@@ -104,7 +102,7 @@ export default function QuickApply() {
     } catch {}
   }, []);
 
-  const handleSubmit = useCallback(async () => {
+  const handleSubmit = useCallback(async (overrideData?: typeof formData) => {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
@@ -113,8 +111,9 @@ export default function QuickApply() {
       try {
         utm = JSON.parse(localStorage.getItem("quickAppUtm") || "{}");
       } catch {}
+      const submitData = overrideData || formData;
       const payload = {
-        ...formData,
+        ...submitData,
         utmSource: utm.utm_source || undefined,
         utmMedium: utm.utm_medium || undefined,
         utmCampaign: utm.utm_campaign || undefined,
@@ -216,11 +215,11 @@ export default function QuickApply() {
   if (submitted) {
     return (
       <div className="min-h-screen bg-white text-gray-900">
-        <header className="border-b border-gray-200 bg-white">
+        <header className="border-b bg-black">
           <div className="container mx-auto px-4 py-4 flex items-center justify-center">
             <a href="/">
               <Image
-                src="/assets/usdv-logo-main.png"
+                src="/assets/usdv-logo-white.png"
                 alt="USDV Capital"
                 width={160}
                 height={40}
@@ -236,103 +235,72 @@ export default function QuickApply() {
             transition={{ duration: 0.5 }}
           >
             <div className="text-center mb-8">
-              <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
-                <Check className="w-8 h-8 text-green-600" />
+              <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                <Check className="w-6 h-6 text-green-600" />
               </div>
-              <h1 className="font-heading text-3xl md:text-4xl mb-3">
+              <h1 className="font-heading font-normal text-3xl md:text-4xl mb-3">
                 Thanks, {formData.fullName.split(" ")[0]}!
               </h1>
-              <p className="text-muted-foreground text-lg">
+              <p className="text-gray-500 text-lg">
                 We&apos;re reviewing your deal now. You&apos;ll hear from us within 24 hours.
               </p>
             </div>
 
-            <div className="bg-card border rounded-md p-6 mb-8">
-              <h3 className="font-semibold mb-4 text-lg">Application Summary</h3>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-8">
+              <h3 className="font-semibold mb-4 text-lg text-gray-900">Application Summary</h3>
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Name</span>
-                  <span className="font-medium">{formData.fullName}</span>
+                  <span className="text-gray-500">Name</span>
+                  <span className="text-gray-900 font-medium">{formData.fullName}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Email</span>
-                  <span className="font-medium">{formData.email}</span>
+                  <span className="text-gray-500">Email</span>
+                  <span className="text-gray-900 font-medium">{formData.email}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Phone</span>
-                  <span className="font-medium">{formData.phone}</span>
+                  <span className="text-gray-500">Phone</span>
+                  <span className="text-gray-900 font-medium">{formData.phone}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Loan Type</span>
-                  <span className="font-medium">{loanTypeLabel}</span>
+                  <span className="text-gray-500">Loan Type</span>
+                  <span className="text-gray-900 font-medium">{loanTypeLabel}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">State</span>
-                  <span className="font-medium">
+                  <span className="text-gray-500">State</span>
+                  <span className="text-gray-900 font-medium">
                     {STATE_NAMES[formData.propertyState] || formData.propertyState}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Property Value</span>
-                  <span className="font-medium">{formData.propertyValue}</span>
+                  <span className="text-gray-500">Property Value</span>
+                  <span className="text-gray-900 font-medium">{formData.propertyValue}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Financing Needed</span>
-                  <span className="font-medium">{formData.financingNeeded}</span>
+                  <span className="text-gray-500">Financing Needed</span>
+                  <span className="text-gray-900 font-medium">{formData.financingNeeded}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Experience</span>
-                  <span className="font-medium">{formData.experienceLevel} deals</span>
+                  <span className="text-gray-500">Experience</span>
+                  <span className="text-gray-900 font-medium">{formData.experienceLevel} deals</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Timeline</span>
-                  <span className="font-medium">
+                  <span className="text-gray-500">Timeline</span>
+                  <span className="text-gray-900 font-medium">
                     {TIMELINE_OPTIONS.find((t) => t.value === formData.closingTimeline)?.label}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="text-center mb-10 space-y-3">
-              <Link
-                href={`/prequal?prefill=${applicationId}`}
-                className={cn(
-                  buttonVariants({ size: "lg" }),
-                  "inline-flex"
-                )}
-              >
-                Complete Detailed Pre-Qualification
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-              <p className="text-muted-foreground text-sm">
-                Speed up your approval with additional details
-              </p>
-              <div>
-                <Link
-                  href={`/application?ref=${applicationId}`}
-                  className={cn(
-                    buttonVariants({ size: "lg", variant: "outline" }),
-                    "inline-flex"
-                  )}
-                >
-                  Start Full Application
-                  <ArrowRight className="ml-2 h-5 w-5" />
-                </Link>
-                <p className="text-muted-foreground text-xs mt-1">
-                  Ready to go? Skip straight to the full application
-                </p>
-              </div>
-            </div>
-
             {!optionalSaved && (
-              <div className="bg-card border rounded-md p-6">
-                <h3 className="font-semibold mb-1 text-lg">
-                  Help us prepare your term sheet faster
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+                <h3 className="font-semibold mb-1 text-lg text-gray-900">
+                  Speed up your approval
                 </h3>
-                <p className="text-muted-foreground text-sm mb-5">(Optional)</p>
+                <p className="text-gray-500 text-sm mb-5">A few more details help us prepare your term sheet faster. Takes about 60 seconds.</p>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-sm font-medium mb-1.5 block">
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
                       Entity Name (LLC/Corp)
                     </label>
                     <Input
@@ -344,7 +312,7 @@ export default function QuickApply() {
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium mb-1.5 block">
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
                       Property Address
                     </label>
                     <Input
@@ -357,7 +325,7 @@ export default function QuickApply() {
                   </div>
                   {showRehabBudget && (
                     <div>
-                      <label className="text-sm font-medium mb-1.5 block">
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">
                         Estimated Rehab/Construction Budget
                       </label>
                       <Input
@@ -374,7 +342,7 @@ export default function QuickApply() {
                   )}
                   {showMonthlyRent && (
                     <div>
-                      <label className="text-sm font-medium mb-1.5 block">
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">
                         Expected Monthly Rental Income
                       </label>
                       <Input
@@ -390,7 +358,7 @@ export default function QuickApply() {
                     </div>
                   )}
                   <div>
-                    <label className="text-sm font-medium mb-1.5 block">
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
                       Credit Score Range
                     </label>
                     <Select
@@ -414,7 +382,7 @@ export default function QuickApply() {
                   <Button
                     onClick={handleSaveOptional}
                     disabled={savingOptional}
-                    className="w-full"
+                    className="w-full bg-[#0171E2] hover:bg-[#0160c0]"
                   >
                     {savingOptional ? (
                       <>
@@ -450,24 +418,24 @@ export default function QuickApply() {
 
   return (
     <div className="min-h-screen bg-white text-gray-900 flex flex-col">
-      <header className="border-b border-gray-200 bg-white">
+      <header className="border-b bg-black">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <a href="/">
             <Image
-              src="/assets/usdv-logo-main.png"
+              src="/assets/usdv-logo-white.png"
               alt="USDV Capital"
               width={160}
               height={40}
               className="h-10 w-auto"
             />
           </a>
-          <span className="text-xs text-gray-400 hidden sm:inline">
+          <span className="text-xs text-white/60 hidden sm:inline">
             Pre-Approval in 3 Minutes
           </span>
         </div>
       </header>
 
-      <div className="w-full bg-gray-100">
+      <div className="w-full bg-muted">
         <div
           className="h-1.5 bg-[#0171E2] transition-all duration-500 ease-out"
           style={{ width: `${((step + 1) / 7) * 100}%` }}
@@ -500,7 +468,7 @@ export default function QuickApply() {
             >
               {step === 0 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     Let&apos;s start with your info
                   </h2>
                   <div className="space-y-4">
@@ -537,7 +505,7 @@ export default function QuickApply() {
 
               {step === 1 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     What type of loan are you looking for?
                   </h2>
                   <div className="space-y-3">
@@ -549,9 +517,9 @@ export default function QuickApply() {
                           setDirection(1);
                           setStep(2);
                         }}
-                        className={`w-full text-left p-4 rounded-md border-2 transition-all ${
+                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${
                           formData.loanType === opt.value
-                            ? "border-[#0171E2] bg-[#0171E2]/5"
+                            ? "border-[#0171E2] bg-blue-50"
                             : "border-gray-200 hover:border-gray-300"
                         }`}
                       >
@@ -565,7 +533,7 @@ export default function QuickApply() {
 
               {step === 2 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     What state is the property in?
                   </h2>
                   <Select
@@ -592,7 +560,7 @@ export default function QuickApply() {
 
               {step === 3 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     What&apos;s the estimated purchase price or property value?
                   </h2>
                   <Input
@@ -610,7 +578,7 @@ export default function QuickApply() {
 
               {step === 4 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     How much financing do you need?
                   </h2>
                   <Input
@@ -627,7 +595,7 @@ export default function QuickApply() {
 
               {step === 5 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     How many real estate deals have you completed in the last 3 years?
                   </h2>
                   <div className="grid grid-cols-5 gap-3">
@@ -639,9 +607,9 @@ export default function QuickApply() {
                           setDirection(1);
                           setStep(6);
                         }}
-                        className={`p-4 rounded-md border-2 transition-all text-center ${
+                        className={`p-4 rounded-md border-2 transition-colors text-center ${
                           formData.experienceLevel === opt.value
-                            ? "border-[#0171E2] bg-[#0171E2]/5"
+                            ? "border-[#0171E2] bg-blue-50"
                             : "border-gray-200 hover:border-gray-300"
                         }`}
                       >
@@ -657,7 +625,7 @@ export default function QuickApply() {
 
               {step === 6 && (
                 <div className="space-y-6">
-                  <h2 className="font-heading text-2xl md:text-3xl text-center">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
                     When are you looking to close?
                   </h2>
                   <div className="space-y-3">
@@ -665,12 +633,13 @@ export default function QuickApply() {
                       <button
                         key={opt.value}
                         onClick={() => {
+                          const newData = { ...formData, closingTimeline: opt.value };
                           updateField("closingTimeline", opt.value);
-                          setTimeout(() => handleSubmit(), 200);
+                          handleSubmit(newData);
                         }}
-                        className={`w-full text-left p-4 rounded-md border-2 transition-all ${
+                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${
                           formData.closingTimeline === opt.value
-                            ? "border-[#0171E2] bg-[#0171E2]/5"
+                            ? "border-[#0171E2] bg-blue-50"
                             : "border-gray-200 hover:border-gray-300"
                         }`}
                       >
@@ -685,14 +654,14 @@ export default function QuickApply() {
 
           <div className="flex justify-between items-center mt-8">
             {step > 0 ? (
-              <Button variant="ghost" onClick={goBack}>
+              <Button variant="outline" onClick={goBack}>
                 <ArrowLeft className="mr-2 h-4 w-4" /> Back
               </Button>
             ) : (
               <div />
             )}
             {step !== 1 && step !== 5 && step !== 6 && (
-              <Button onClick={goNext} disabled={!canAdvance() || submitting}>
+              <Button onClick={goNext} disabled={!canAdvance() || submitting} className="bg-[#0171E2] hover:bg-[#0160c0]">
                 {submitting ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
