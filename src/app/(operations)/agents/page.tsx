@@ -530,15 +530,15 @@ function AgentModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className={`p-6 border-b border-border ${agent.bgColor}`}>
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-4">
-              <div className={`w-14 h-14 rounded-2xl ${agent.bgColor} border ${agent.borderColor} flex items-center justify-center`}>
-                <Icon className={`size-7 ${agent.color}`} />
+        <div className={`p-4 sm:p-6 border-b border-border ${agent.bgColor}`}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className={`w-11 h-11 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${agent.bgColor} border ${agent.borderColor} flex items-center justify-center shrink-0`}>
+                <Icon className={`size-5 sm:size-7 ${agent.color}`} />
               </div>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h2 className="text-xl font-bold">{agent.name}</h2>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                  <h2 className="text-lg sm:text-xl font-bold">{agent.name}</h2>
                   <Badge variant="secondary" className="text-xs">
                     Coming Soon
                   </Badge>
@@ -606,11 +606,11 @@ function AgentModal({
               {/* Key Metrics */}
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-2">Key Metrics</h3>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {agent.metrics.map((metric) => (
                     <div key={metric} className="rounded-lg border border-border p-3 text-center">
                       <p className="text-lg font-bold text-muted-foreground/30">--</p>
-                      <p className="text-xs text-muted-foreground mt-1">{metric}</p>
+                      <p className="text-[10px] sm:text-xs text-muted-foreground mt-1">{metric}</p>
                     </div>
                   ))}
                 </div>
@@ -757,21 +757,21 @@ export default function AgentsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Agents & Automation</h1>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Agents & Automation</h1>
           <p className="text-muted-foreground text-sm">
             9 AI agents powering the Inspire Agentic LOS
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={refreshAll} disabled={loading}>
-          <RefreshCw className={`size-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
+        <Button variant="outline" size="sm" onClick={refreshAll} disabled={loading} className="shrink-0">
+          <RefreshCw className={`size-4 sm:mr-2 ${loading ? "animate-spin" : ""}`} />
+          <span className="hidden sm:inline">Refresh</span>
         </Button>
       </div>
 
       {/* ─── Gateway Status (compact) ──────────────────────────── */}
-      <div className="flex items-center gap-4 p-3 rounded-lg border border-border bg-muted/30">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-4 p-3 rounded-lg border border-border bg-muted/30">
         <div className="flex items-center gap-2">
           {status?.gateway.healthy ? (
             <CheckCircle className="size-4 text-green-500" />
@@ -784,7 +784,7 @@ export default function AgentsPage() {
           </Badge>
         </div>
         {status?.gateway.url && (
-          <span className="text-xs text-muted-foreground">{status.gateway.url}</span>
+          <span className="text-xs text-muted-foreground hidden sm:inline">{status.gateway.url}</span>
         )}
       </div>
 
@@ -816,11 +816,11 @@ export default function AgentsPage() {
                 <p className="text-[10px] text-muted-foreground uppercase tracking-wider">agents</p>
               </div>
             </div>
-            <div className="flex items-center justify-between mt-4 pt-4 border-t border-yellow-500/10">
-              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                <span>Commands: Gauge, Mint, Recon, Vault, Arbiter, Pulse, Ledger, Dispatch</span>
-              </div>
-              <span className="text-[10px] text-primary/60 font-medium">View Details →</span>
+            <div className="flex items-center justify-between mt-4 pt-4 border-t border-yellow-500/10 gap-2">
+              <p className="text-xs text-muted-foreground truncate">
+                <span className="hidden sm:inline">Commands: </span>Gauge, Mint, Recon, Vault, Arbiter, Pulse, Ledger, Dispatch
+              </p>
+              <span className="text-[10px] text-primary/60 font-medium shrink-0">View Details →</span>
             </div>
           </CardContent>
         </Card>
@@ -837,7 +837,7 @@ export default function AgentsPage() {
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
           Agent Roster
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {INSPIRE_AGENTS.map((agent) => {
             const Icon = agent.icon;
             return (
@@ -879,7 +879,7 @@ export default function AgentsPage() {
       {/* ─── Scheduled Tasks ─────────────────────────────────── */}
       <div>
         <h2 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">Scheduled Tasks</h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           {Object.entries(JOB_CONFIG).map(([jobName, config]) => {
             const latest = latestByJob[jobName];
             const Icon = config.icon;
@@ -948,19 +948,19 @@ export default function AgentsPage() {
                   const config = JOB_CONFIG[run.jobName];
                   const Icon = config?.icon || Clock;
                   return (
-                    <div key={run.id} className="flex items-center justify-between px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Icon className="size-4 text-muted-foreground" />
-                        <div>
-                          <p className="text-sm font-medium">{config?.label || run.jobName}</p>
+                    <div key={run.id} className="flex items-center justify-between gap-2 px-3 sm:px-4 py-3">
+                      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                        <Icon className="size-4 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{config?.label || run.jobName}</p>
                           <p className="text-xs text-muted-foreground">
                             {new Date(run.startedAt).toLocaleString()}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         {run.durationMs && (
-                          <span className="text-xs text-muted-foreground">{run.durationMs}ms</span>
+                          <span className="text-xs text-muted-foreground hidden sm:inline">{run.durationMs}ms</span>
                         )}
                         <Badge
                           variant={run.status === "success" ? "default" : run.status === "running" ? "secondary" : "destructive"}

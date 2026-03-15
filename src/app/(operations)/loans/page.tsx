@@ -246,14 +246,14 @@ export default function LoansPage() {
         />
       )}
 
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
           <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
         </div>
-        <Link href="/loans/new">
-          <Button>
-            <Plus className="w-4 h-4 mr-1" /> New Application
+        <Link href="/loans/new" className="shrink-0">
+          <Button size="sm" className="sm:size-default">
+            <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">New Application</span>
           </Button>
         </Link>
       </div>
@@ -301,11 +301,11 @@ export default function LoansPage() {
       {/* ─── Pre-Approvals Tab ──────────────────────────────────────────── */}
       {activeTab === "applications" && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total</p><p className="text-3xl font-bold">{applications.length}</p></div><FileText className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Submitted</p><p className="text-3xl font-bold">{submitted}</p></div><CheckCircle className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Approved</p><p className="text-3xl font-bold">{approved}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Needs Review</p><p className="text-3xl font-bold">{needsReview}</p></div><Clock className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total</p><p className="text-2xl sm:text-3xl font-bold">{applications.length}</p></div><FileText className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Submitted</p><p className="text-2xl sm:text-3xl font-bold">{submitted}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Approved</p><p className="text-2xl sm:text-3xl font-bold">{approved}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Needs Review</p><p className="text-2xl sm:text-3xl font-bold">{needsReview}</p></div><Clock className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
           </div>
 
           <Card>
@@ -428,10 +428,10 @@ export default function LoansPage() {
       {/* ─── Quick Apps Tab ─────────────────────────────────────────────── */}
       {activeTab === "quick_apps" && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total Quick Apps</p><p className="text-3xl font-bold">{quickApps.length}</p></div><Zap className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Today</p><p className="text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><Clock className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Linked to Pre-Qual</p><p className="text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div><ExternalLink className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total Quick Apps</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.length}</p></div><Zap className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Today</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><Clock className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Linked to Pre-Qual</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div><ExternalLink className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
           </div>
           <Card>
             <CardContent className="p-6">
@@ -540,10 +540,10 @@ export default function LoansPage() {
         const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
         return (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Pre-Approved</p><p className="text-3xl font-bold">{preApprovedApps.length}</p></div><CheckCircle className="h-8 w-8 text-green-500/50" /></div></CardContent></Card>
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Avg Score</p><p className="text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">→ Full App</p><p className="text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div><ClipboardList className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Pre-Approved</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.length}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-500/50 shrink-0" /></div></CardContent></Card>
+              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Avg Score</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">→ Full App</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div><ClipboardList className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
             </div>
             <Card>
               <CardContent className="p-6">
@@ -630,10 +630,10 @@ export default function LoansPage() {
       {/* ─── Full Apps Tab ──────────────────────────────────────────────── */}
       {activeTab === "full_apps" && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total Full Apps</p><p className="text-3xl font-bold">{fullApps.length}</p></div><ClipboardList className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Submitted</p><p className="text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div><CheckCircle className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Today</p><p className="text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total Full Apps</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.length}</p></div><ClipboardList className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Submitted</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Today</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
           </div>
           <Card>
             <CardContent className="p-6">
@@ -882,8 +882,8 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
                 <YAxis
                   type="category"
                   dataKey="name"
-                  tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                  width={100}
+                  tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                  width={75}
                 />
                 <Tooltip
                   contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
