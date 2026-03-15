@@ -99,8 +99,8 @@ function OperationsShell({ children }: { children: React.ReactNode }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-sidebar border-r border-sidebar-border
-          transform transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto
+        className={`fixed inset-y-0 left-0 z-40 w-[85vw] max-w-[280px] sm:w-64 bg-sidebar border-r border-sidebar-border
+          transform transition-transform duration-200 lg:translate-x-0 lg:static lg:z-auto lg:w-64
           ${sidebarOpen ? "translate-x-0" : "-translate-x-full"}`}
       >
         <div className="flex flex-col h-full">
@@ -118,7 +118,7 @@ function OperationsShell({ children }: { children: React.ReactNode }) {
               </Link>
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="lg:hidden text-sidebar-foreground hover:text-sidebar-accent-foreground"
+                className="lg:hidden p-2 -mr-2 rounded-lg text-sidebar-foreground hover:text-sidebar-accent-foreground hover:bg-sidebar-accent/50 active:bg-sidebar-accent"
               >
                 <ChevronLeft className="size-5" />
               </button>
@@ -138,7 +138,7 @@ function OperationsShell({ children }: { children: React.ReactNode }) {
                   key={item.href}
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                  className={`flex items-center gap-3 px-3 py-3 lg:py-2.5 rounded-lg text-sm font-medium
                     transition-colors
                     ${
                       isActive
@@ -179,7 +179,7 @@ function OperationsShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 flex flex-col min-h-screen">
         {/* Mobile header */}
         <header className="lg:hidden sticky top-0 z-20 bg-background border-b border-border px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setSidebarOpen(true)}>
+          <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 rounded-lg hover:bg-accent active:bg-accent/80">
             <Menu className="size-5" />
           </button>
           <span className="text-sm font-medium">USDV Operations</span>

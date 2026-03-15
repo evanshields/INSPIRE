@@ -104,9 +104,9 @@ export function EditableSection({
         )}
       </div>
 
-      <div className={`grid gap-3 text-sm ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div className={`grid gap-3 text-sm grid-cols-1 ${columns === 3 ? "sm:grid-cols-2 md:grid-cols-3" : "sm:grid-cols-2"}`}>
         {visibleFields.map((f) => (
-          <div key={f.key} className={f.type === "textarea" ? (columns === 3 ? "col-span-3" : "col-span-2") : ""}>
+          <div key={f.key} className={f.type === "textarea" ? (columns === 3 ? "sm:col-span-2 md:col-span-3" : "sm:col-span-2") : ""}>
             <p className="text-xs text-muted-foreground mb-1">{f.label}</p>
             {editing && f.type !== "readonly" ? (
               <FieldInput field={f} value={draft[f.key] ?? ""} onChange={(v) => updateField(f.key, v)} />
@@ -214,7 +214,7 @@ export function EditableArraySection({
                 </Button>
               )}
             </div>
-            <div className={`grid gap-2 text-sm ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+            <div className={`grid gap-2 text-sm grid-cols-1 ${columns === 3 ? "sm:grid-cols-2 md:grid-cols-3" : "sm:grid-cols-2"}`}>
               {fields.map((f) => {
                 const val = item[f.key];
                 if (!editing && (val === null || val === undefined || val === "")) return null;

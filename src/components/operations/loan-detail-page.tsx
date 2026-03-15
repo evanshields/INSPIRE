@@ -201,21 +201,21 @@ export function LoanDetailPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+        <div className="space-y-1 min-w-0">
           <button
             onClick={() => router.push("/loans")}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2 py-1"
           >
             <ArrowLeft className="w-3 h-3" /> Back to Loans
           </button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{id}</h1>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight break-all">{id}</h1>
             <Badge className={statusColors[app.status] || "bg-gray-100 text-gray-800"}>
               {app.status?.replace(/_/g, " ")}
             </Badge>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground flex-wrap">
             <span>
               {appType === "quick"
                 ? "Quick Application"
@@ -249,9 +249,9 @@ export function LoanDetailPage({
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Button variant="outline" size="sm" onClick={fetchApp}>
-            <RefreshCw className="w-4 h-4 mr-1" /> Refresh
+            <RefreshCw className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">Refresh</span>
           </Button>
           <PromoteButton app={app} appType={appType} router={router} />
         </div>
@@ -259,7 +259,7 @@ export function LoanDetailPage({
 
       {/* Tabs */}
       <Tabs defaultValue="overview">
-        <TabsList className="w-full flex-wrap">
+        <TabsList className="w-full overflow-x-auto scrollbar-hide flex-nowrap">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="borrower">Borrower</TabsTrigger>
           <TabsTrigger value="property">Property & Loan</TabsTrigger>

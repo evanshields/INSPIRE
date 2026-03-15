@@ -3,6 +3,15 @@
 @import "shadcn/tailwind.css";
 @plugin "@tailwindcss/typography";
 
+/* Hide scrollbar but keep scroll functionality */
+@utility scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @custom-variant dark (&:is([data-theme="palantir"] *, [data-theme="bloomberg"] *, [data-theme="tokyo-night"] *, [data-theme="atlas-dark"] *));
 
 @theme inline {
