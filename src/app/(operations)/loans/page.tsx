@@ -228,7 +228,7 @@ export default function LoansPage() {
   const needsReview = applications.filter((a) => a.decision === "needs_review").length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 min-w-0 overflow-x-hidden">
       {/* Detail Panel */}
       {selectedApp && (
         <ApplicationDetail
@@ -246,40 +246,43 @@ export default function LoansPage() {
         />
       )}
 
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
           <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
         </div>
-        <Link href="/loans/new">
-          <Button>
-            <Plus className="w-4 h-4 mr-1" /> New Application
+        <Link href="/loans/new" className="shrink-0">
+          <Button size="sm">
+            <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">New Application</span>
           </Button>
         </Link>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex gap-2 border-b border-border pb-2">
-        {[
-          { key: "analytics", label: "Analytics", icon: TrendingUp },
-          { key: "quick_apps", label: "Quick Apps", icon: Zap },
-          { key: "applications", label: "Pre-Qualifications", icon: FileText },
-          { key: "pre_approved", label: "Pre-Approved", icon: CheckCircle },
-          { key: "full_apps", label: "Full Apps", icon: ClipboardList },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key as any)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-t-lg text-sm font-medium transition-colors ${
-              activeTab === tab.key
-                ? "bg-accent text-accent-foreground border-b-2 border-primary"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
+      <div className="overflow-x-auto -mx-4 px-4 scrollbar-hide">
+        <div className="flex gap-1 sm:gap-2 border-b border-border pb-2 min-w-max">
+          {[
+            { key: "analytics", label: "Analytics", icon: TrendingUp },
+            { key: "quick_apps", label: "Quick Apps", icon: Zap },
+            { key: "applications", label: "Pre-Quals", icon: FileText },
+            { key: "pre_approved", label: "Pre-Approved", icon: CheckCircle },
+            { key: "full_apps", label: "Full Apps", icon: ClipboardList },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`flex items-center gap-1.5 px-3 py-2.5 rounded-t-lg text-sm font-medium transition-colors shrink-0 ${
+                activeTab === tab.key
+                  ? "bg-accent text-accent-foreground border-b-2 border-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <tab.icon className="w-4 h-4 shrink-0" />
+              <span className="hidden sm:inline">{tab.label}</span>
+              <span className="sm:hidden">{tab.label.replace("Pre-Qualifications", "Pre-Quals")}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ─── Analytics Tab ────────────────────────────────────────────── */}
@@ -298,20 +301,20 @@ export default function LoansPage() {
       {/* ─── Pre-Approvals Tab ──────────────────────────────────────────── */}
       {activeTab === "applications" && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total</p><p className="text-3xl font-bold">{applications.length}</p></div><FileText className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Submitted</p><p className="text-3xl font-bold">{submitted}</p></div><CheckCircle className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Approved</p><p className="text-3xl font-bold">{approved}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Needs Review</p><p className="text-3xl font-bold">{needsReview}</p></div><Clock className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Total</p><p className="text-lg sm:text-3xl font-bold">{applications.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Submitted</p><p className="text-lg sm:text-3xl font-bold">{submitted}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Approved</p><p className="text-lg sm:text-3xl font-bold">{approved}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Review</p><p className="text-lg sm:text-3xl font-bold">{needsReview}</p></div></CardContent></Card>
           </div>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
               <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Pre-Qualification Applications</h2>
+                <h2 className="text-base sm:text-lg font-semibold">Pre-Qualification Applications</h2>
                 <div className="flex gap-2 flex-wrap">
                   <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
-                    <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+                    <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Status" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="all">All Statuses</SelectItem>
                       <SelectItem value="draft">Draft</SelectItem>
@@ -325,7 +328,7 @@ export default function LoansPage() {
                   </Select>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-64" />
+                    <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-full sm:w-64" />
                   </div>
                   <Button variant="outline" size="icon" onClick={fetchApplications}>
                     <RefreshCw className="h-4 w-4" />
@@ -337,171 +340,66 @@ export default function LoansPage() {
               ) : filteredApps.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">No applications found</div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Decision</TableHead>
-                        <TableHead>Score</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredApps.map((app) => (
-                        <TableRow key={app.id}>
-                          <TableCell className="font-mono text-xs">{app.id}</TableCell>
-                          <TableCell className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</TableCell>
-                          <TableCell className="text-sm">{app.email || "-"}</TableCell>
-                          <TableCell>
-                            <Badge className={statusColors[app.status] || ""}>{app.status?.replace(/_/g, " ")}</Badge>
-                          </TableCell>
-                          <TableCell>
-                            {app.decision ? (
-                              <Badge className={decisionColors[app.decision] || ""}>{decisionLabels[app.decision] || app.decision}</Badge>
-                            ) : <span className="text-muted-foreground">-</span>}
-                          </TableCell>
-                          <TableCell className="text-sm">{app.score ?? "-"}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => setSelectedApp(app)}>
-                                <Eye className="w-4 h-4 mr-1" /> View
-                              </Button>
-                              <Link href={`/loans/${app.id}?type=prequal`}>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <Maximize2 className="w-4 h-4" />
-                                </Button>
-                              </Link>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
-
-      {/* ─── Quick Apps Tab ─────────────────────────────────────────────── */}
-      {activeTab === "quick_apps" && (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total Quick Apps</p><p className="text-3xl font-bold">{quickApps.length}</p></div><Zap className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Today</p><p className="text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><Clock className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Linked to Pre-Qual</p><p className="text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div><ExternalLink className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-          </div>
-          <Card>
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Quick Applications</h2>
-                <div className="relative w-full max-w-xs">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Search..." value={quickAppsSearch} onChange={(e) => setQuickAppsSearch(e.target.value)} className="pl-9" />
-                </div>
-              </div>
-              {quickAppsLoading ? (
-                <div className="text-center py-12 text-muted-foreground">Loading...</div>
-              ) : filteredQuickApps.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">No quick applications</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Phone</TableHead>
-                        <TableHead>Loan Type</TableHead>
-                        <TableHead>State</TableHead>
-                        <TableHead>Value</TableHead>
-                        <TableHead>Financing</TableHead>
-                        <TableHead>Timeline</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredQuickApps.map((app) => (
-                        <TableRow key={app.id}>
-                          <TableCell className="font-mono text-xs">{app.id}</TableCell>
-                          <TableCell className="font-medium">{app.fullName || "-"}</TableCell>
-                          <TableCell className="text-sm">{app.email}</TableCell>
-                          <TableCell className="text-sm">{app.phone}</TableCell>
-                          <TableCell><Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType}</Badge></TableCell>
-                          <TableCell>{app.propertyState}</TableCell>
-                          <TableCell className="text-sm">{app.propertyValue}</TableCell>
-                          <TableCell className="text-sm">{app.financingNeeded}</TableCell>
-                          <TableCell className="text-sm">{TIMELINE_LABELS[app.closingTimeline] || app.closingTimeline}</TableCell>
-                          <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1">
-                              <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
-                                <Eye className="w-4 h-4 mr-1" /> View
-                              </Button>
-                              <Link href={`/loans/${app.id}?type=quick`}>
-                                <Button variant="ghost" size="icon" className="h-8 w-8">
-                                  <Maximize2 className="w-4 h-4" />
-                                </Button>
-                              </Link>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
-
-      {/* ─── Pre-Approved Tab ──────────────────────────────────────────── */}
-      {activeTab === "pre_approved" && (() => {
-        const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
-        return (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Pre-Approved</p><p className="text-3xl font-bold">{preApprovedApps.length}</p></div><CheckCircle className="h-8 w-8 text-green-500/50" /></div></CardContent></Card>
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Avg Score</p><p className="text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">→ Full App</p><p className="text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div><ClipboardList className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            </div>
-            <Card>
-              <CardContent className="p-6">
-                <h2 className="text-lg font-semibold mb-4">Pre-Approved Applications</h2>
-                {preApprovedApps.length === 0 ? (
-                  <div className="text-center py-12 text-muted-foreground">No pre-approved applications yet</div>
-                ) : (
-                  <div className="overflow-x-auto">
+                <>
+                  {/* Mobile card view */}
+                  <div className="lg:hidden space-y-3">
+                    {filteredApps.map((app) => (
+                      <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{app.email || "-"}</p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge className={statusColors[app.status] || ""}>{app.status?.replace(/_/g, " ")}</Badge>
+                          {app.decision && <Badge className={decisionColors[app.decision] || ""}>{decisionLabels[app.decision] || app.decision}</Badge>}
+                          {app.score && <span className="text-xs font-medium">Score: {app.score}</span>}
+                        </div>
+                        <div className="flex items-center gap-2 pt-1 border-t border-border">
+                          <Button variant="ghost" size="sm" className="flex-1 h-10" onClick={() => setSelectedApp(app)}>
+                            <Eye className="w-4 h-4 mr-1" /> View
+                          </Button>
+                          <Link href={`/loans/${app.id}?type=prequal`} className="flex-1">
+                            <Button variant="outline" size="sm" className="w-full h-10">
+                              <Maximize2 className="w-4 h-4 mr-1" /> Full View
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Desktop table view */}
+                  <div className="hidden lg:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>ID</TableHead>
                           <TableHead>Name</TableHead>
                           <TableHead>Email</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Decision</TableHead>
                           <TableHead>Score</TableHead>
-                          <TableHead>Full App</TableHead>
                           <TableHead>Date</TableHead>
                           <TableHead>Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {preApprovedApps.map((app) => (
+                        {filteredApps.map((app) => (
                           <TableRow key={app.id}>
                             <TableCell className="font-mono text-xs">{app.id}</TableCell>
                             <TableCell className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</TableCell>
                             <TableCell className="text-sm">{app.email || "-"}</TableCell>
-                            <TableCell className="text-sm font-bold text-green-600">{app.score ?? "-"}</TableCell>
-                            <TableCell className="text-xs">{app.linkedFullAppId || "—"}</TableCell>
+                            <TableCell>
+                              <Badge className={statusColors[app.status] || ""}>{app.status?.replace(/_/g, " ")}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              {app.decision ? (
+                                <Badge className={decisionColors[app.decision] || ""}>{decisionLabels[app.decision] || app.decision}</Badge>
+                              ) : <span className="text-muted-foreground">-</span>}
+                            </TableCell>
+                            <TableCell className="text-sm">{app.score ?? "-"}</TableCell>
                             <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1">
@@ -520,6 +418,208 @@ export default function LoansPage() {
                       </TableBody>
                     </Table>
                   </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {/* ─── Quick Apps Tab ─────────────────────────────────────────────── */}
+      {activeTab === "quick_apps" && (
+        <>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Quick Apps</p><p className="text-xl sm:text-3xl font-bold">{quickApps.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Today</p><p className="text-xl sm:text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Linked</p><p className="text-xl sm:text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div></CardContent></Card>
+          </div>
+          <Card>
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
+              <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+                <h2 className="text-base sm:text-lg font-semibold">Quick Applications</h2>
+                <div className="relative w-full max-w-xs">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input placeholder="Search..." value={quickAppsSearch} onChange={(e) => setQuickAppsSearch(e.target.value)} className="pl-9" />
+                </div>
+              </div>
+              {quickAppsLoading ? (
+                <div className="text-center py-12 text-muted-foreground">Loading...</div>
+              ) : filteredQuickApps.length === 0 ? (
+                <div className="text-center py-12 text-muted-foreground">No quick applications</div>
+              ) : (
+                <>
+                  {/* Mobile card view */}
+                  <div className="lg:hidden space-y-3">
+                    {filteredQuickApps.map((app) => (
+                      <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
+                        <div className="flex items-start justify-between">
+                          <div>
+                            <p className="font-medium">{app.fullName || "-"}</p>
+                            <p className="text-xs text-muted-foreground mt-0.5">{app.email}</p>
+                          </div>
+                          <p className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType}</Badge>
+                          {app.propertyState && <span className="text-xs text-muted-foreground">{app.propertyState}</span>}
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-xs">
+                          <div><span className="text-muted-foreground">Value:</span> <span className="font-medium">{app.propertyValue || "—"}</span></div>
+                          <div><span className="text-muted-foreground">Financing:</span> <span className="font-medium">{app.financingNeeded || "—"}</span></div>
+                        </div>
+                        <div className="flex items-center gap-2 pt-1 border-t border-border">
+                          <Button variant="ghost" size="sm" className="flex-1 h-10" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
+                            <Eye className="w-4 h-4 mr-1" /> View
+                          </Button>
+                          <Link href={`/loans/${app.id}?type=quick`} className="flex-1">
+                            <Button variant="outline" size="sm" className="w-full h-10">
+                              <Maximize2 className="w-4 h-4 mr-1" /> Full View
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {/* Desktop table view */}
+                  <div className="hidden lg:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Phone</TableHead>
+                          <TableHead>Loan Type</TableHead>
+                          <TableHead>State</TableHead>
+                          <TableHead>Value</TableHead>
+                          <TableHead>Financing</TableHead>
+                          <TableHead>Timeline</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredQuickApps.map((app) => (
+                          <TableRow key={app.id}>
+                            <TableCell className="font-mono text-xs">{app.id}</TableCell>
+                            <TableCell className="font-medium">{app.fullName || "-"}</TableCell>
+                            <TableCell className="text-sm">{app.email}</TableCell>
+                            <TableCell className="text-sm">{app.phone}</TableCell>
+                            <TableCell><Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType}</Badge></TableCell>
+                            <TableCell>{app.propertyState}</TableCell>
+                            <TableCell className="text-sm">{app.propertyValue}</TableCell>
+                            <TableCell className="text-sm">{app.financingNeeded}</TableCell>
+                            <TableCell className="text-sm">{TIMELINE_LABELS[app.closingTimeline] || app.closingTimeline}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
+                                  <Eye className="w-4 h-4 mr-1" /> View
+                                </Button>
+                                <Link href={`/loans/${app.id}?type=quick`}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <Maximize2 className="w-4 h-4" />
+                                  </Button>
+                                </Link>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
+
+      {/* ─── Pre-Approved Tab ──────────────────────────────────────────── */}
+      {activeTab === "pre_approved" && (() => {
+        const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
+        return (
+          <>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Approved</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.length}</p></div></CardContent></Card>
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Avg Score</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div></CardContent></Card>
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">→ Full App</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div></CardContent></Card>
+            </div>
+            <Card>
+              <CardContent className="p-4 sm:p-6 overflow-hidden">
+                <h2 className="text-base sm:text-lg font-semibold mb-4">Pre-Approved Applications</h2>
+                {preApprovedApps.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">No pre-approved applications yet</div>
+                ) : (
+                  <>
+                    {/* Mobile card view */}
+                    <div className="lg:hidden space-y-3">
+                      {preApprovedApps.map((app) => (
+                        <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <p className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">{app.email || "-"}</p>
+                            </div>
+                            <span className="text-sm font-bold text-green-600">{app.score ?? "-"}</span>
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {app.linkedFullAppId ? `Full App: ${app.linkedFullAppId}` : "No full app yet"} &middot; {new Date(app.createdAt).toLocaleDateString()}
+                          </div>
+                          <div className="flex items-center gap-2 pt-1 border-t border-border">
+                            <Button variant="ghost" size="sm" className="flex-1 h-10" onClick={() => setSelectedApp(app)}>
+                              <Eye className="w-4 h-4 mr-1" /> View
+                            </Button>
+                            <Link href={`/loans/${app.id}?type=prequal`} className="flex-1">
+                              <Button variant="outline" size="sm" className="w-full h-10">
+                                <Maximize2 className="w-4 h-4 mr-1" /> Full View
+                              </Button>
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    {/* Desktop table view */}
+                    <div className="hidden lg:block overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>ID</TableHead>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Score</TableHead>
+                            <TableHead>Full App</TableHead>
+                            <TableHead>Date</TableHead>
+                            <TableHead>Actions</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {preApprovedApps.map((app) => (
+                            <TableRow key={app.id}>
+                              <TableCell className="font-mono text-xs">{app.id}</TableCell>
+                              <TableCell className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</TableCell>
+                              <TableCell className="text-sm">{app.email || "-"}</TableCell>
+                              <TableCell className="text-sm font-bold text-green-600">{app.score ?? "-"}</TableCell>
+                              <TableCell className="text-xs">{app.linkedFullAppId || "—"}</TableCell>
+                              <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  <Button variant="ghost" size="sm" onClick={() => setSelectedApp(app)}>
+                                    <Eye className="w-4 h-4 mr-1" /> View
+                                  </Button>
+                                  <Link href={`/loans/${app.id}?type=prequal`}>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <Maximize2 className="w-4 h-4" />
+                                    </Button>
+                                  </Link>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </>
                 )}
               </CardContent>
             </Card>
@@ -530,15 +630,15 @@ export default function LoansPage() {
       {/* ─── Full Apps Tab ──────────────────────────────────────────────── */}
       {activeTab === "full_apps" && (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Total Full Apps</p><p className="text-3xl font-bold">{fullApps.length}</p></div><ClipboardList className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Submitted</p><p className="text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div><CheckCircle className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
-            <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Today</p><p className="text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Full Apps</p><p className="text-xl sm:text-3xl font-bold">{fullApps.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Submitted</p><p className="text-xl sm:text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Today</p><p className="text-xl sm:text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div></CardContent></Card>
           </div>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Full Applications</h2>
+                <h2 className="text-base sm:text-lg font-semibold">Full Applications</h2>
                 <div className="relative w-full max-w-xs">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input placeholder="Search..." value={fullAppsSearch} onChange={(e) => setFullAppsSearch(e.target.value)} className="pl-9" />
@@ -549,58 +649,93 @@ export default function LoansPage() {
               ) : filteredFullApps.length === 0 ? (
                 <div className="text-center py-12 text-muted-foreground">No full applications</div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>ID</TableHead>
-                        <TableHead>Guarantor</TableHead>
-                        <TableHead>Entity</TableHead>
-                        <TableHead>Loan Type</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Linked</TableHead>
-                        <TableHead>Date</TableHead>
-                        <TableHead>Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredFullApps.map((app) => {
-                        const pg = app.primaryGuarantor || {};
-                        const ei = app.entityInfo || {};
-                        return (
-                          <TableRow key={app.id}>
-                            <TableCell className="font-mono text-xs">{app.id}</TableCell>
-                            <TableCell>
-                              <div className="font-medium">{pg.fullName || "-"}</div>
-                              <div className="text-xs text-muted-foreground">{pg.email || ""}</div>
-                            </TableCell>
-                            <TableCell className="text-sm">{ei.entityName || "-"}</TableCell>
-                            <TableCell><Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType || "-"}</Badge></TableCell>
-                            <TableCell><Badge className={statusColors[app.status] || ""}>{app.status}</Badge></TableCell>
-                            <TableCell className="text-xs text-muted-foreground">
-                              {app.linkedPrequalId && <div>Prequal: {app.linkedPrequalId}</div>}
-                              {app.linkedQuickAppId && <div>QA: {app.linkedQuickAppId}</div>}
-                              {!app.linkedPrequalId && !app.linkedQuickAppId && "-"}
-                            </TableCell>
-                            <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-1">
-                                <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
-                                  <Eye className="w-4 h-4 mr-1" /> View
-                                </Button>
-                                <Link href={`/loans/${app.id}?type=full`}>
-                                  <Button variant="ghost" size="icon" className="h-8 w-8">
-                                    <Maximize2 className="w-4 h-4" />
+                <>
+                  {/* Mobile card view */}
+                  <div className="lg:hidden space-y-3">
+                    {filteredFullApps.map((app) => {
+                      const pg = app.primaryGuarantor || {};
+                      const ei = app.entityInfo || {};
+                      return (
+                        <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <p className="font-medium">{pg.fullName || "-"}</p>
+                              <p className="text-xs text-muted-foreground mt-0.5">{ei.entityName || "-"}</p>
+                            </div>
+                            <p className="text-xs text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</p>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType || "-"}</Badge>
+                            <Badge className={statusColors[app.status] || ""}>{app.status}</Badge>
+                          </div>
+                          <div className="flex items-center gap-2 pt-1 border-t border-border">
+                            <Button variant="ghost" size="sm" className="flex-1 h-10" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
+                              <Eye className="w-4 h-4 mr-1" /> View
+                            </Button>
+                            <Link href={`/loans/${app.id}?type=full`} className="flex-1">
+                              <Button variant="outline" size="sm" className="w-full h-10">
+                                <Maximize2 className="w-4 h-4 mr-1" /> Full View
+                              </Button>
+                            </Link>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  {/* Desktop table view */}
+                  <div className="hidden lg:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Guarantor</TableHead>
+                          <TableHead>Entity</TableHead>
+                          <TableHead>Loan Type</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Linked</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredFullApps.map((app) => {
+                          const pg = app.primaryGuarantor || {};
+                          const ei = app.entityInfo || {};
+                          return (
+                            <TableRow key={app.id}>
+                              <TableCell className="font-mono text-xs">{app.id}</TableCell>
+                              <TableCell>
+                                <div className="font-medium">{pg.fullName || "-"}</div>
+                                <div className="text-xs text-muted-foreground">{pg.email || ""}</div>
+                              </TableCell>
+                              <TableCell className="text-sm">{ei.entityName || "-"}</TableCell>
+                              <TableCell><Badge variant="secondary">{LOAN_TYPE_LABELS[app.loanType] || app.loanType || "-"}</Badge></TableCell>
+                              <TableCell><Badge className={statusColors[app.status] || ""}>{app.status}</Badge></TableCell>
+                              <TableCell className="text-xs text-muted-foreground">
+                                {app.linkedPrequalId && <div>Prequal: {app.linkedPrequalId}</div>}
+                                {app.linkedQuickAppId && <div>QA: {app.linkedQuickAppId}</div>}
+                                {!app.linkedPrequalId && !app.linkedQuickAppId && "-"}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-1">
+                                  <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
+                                    <Eye className="w-4 h-4 mr-1" /> View
                                   </Button>
-                                </Link>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                                  <Link href={`/loans/${app.id}?type=full`}>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8">
+                                      <Maximize2 className="w-4 h-4" />
+                                    </Button>
+                                  </Link>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -629,14 +764,14 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
           </div>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-4 gap-3">
+          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-2 px-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4">
             {[
               { label: "Quick Apps", value: pipeline.quickApps, color: "bg-blue-500", pct: null },
               { label: "→ Pre-Qual", value: pipeline.linkedToPrequal, color: "bg-cyan-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.linkedToPrequal / pipeline.quickApps) * 100) : 0 },
               { label: "Pre-Approved", value: pipeline.preApproved, color: "bg-green-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.preApproved / pipeline.quickApps) * 100) : 0 },
               { label: "Full Apps", value: pipeline.fullApps, color: "bg-purple-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.fullApps / pipeline.quickApps) * 100) : 0 },
             ].map((step, i) => (
-              <div key={i} className={`${step.color} rounded-lg p-4 text-white text-center`}>
+              <div key={i} className={`${step.color} rounded-lg p-4 text-white text-center min-w-[140px] snap-start shrink-0 sm:min-w-0 sm:shrink`}>
                 <p className="text-2xl font-bold">{step.value}</p>
                 <p className="text-xs opacity-80 mt-1">{step.label}</p>
                 {step.pct !== null && (
@@ -747,8 +882,8 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
                 <YAxis
                   type="category"
                   dataKey="name"
-                  tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
-                  width={100}
+                  tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                  width={75}
                 />
                 <Tooltip
                   contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}

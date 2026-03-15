@@ -539,52 +539,54 @@ export default function SettingsPage() {
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex gap-1 border-b border-border">
-        {[
-          { key: "users", label: "Team Members", icon: Users },
-          { key: "roles", label: "Roles & Permissions", icon: Shield },
-          { key: "account", label: "My Account", icon: KeyRound },
-        ].map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key as any)}
-            className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px ${
-              activeTab === tab.key
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <tab.icon className="size-4" />
-            {tab.label}
-          </button>
-        ))}
+      <div className="overflow-x-auto scrollbar-hide -mx-4 px-4">
+        <div className="flex gap-1 border-b border-border min-w-max">
+          {[
+            { key: "users", label: "Team", labelFull: "Team Members", icon: Users },
+            { key: "roles", label: "Roles", labelFull: "Roles & Permissions", icon: Shield },
+            { key: "account", label: "Account", labelFull: "My Account", icon: KeyRound },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 text-sm font-medium border-b-2 transition-colors -mb-px shrink-0 ${
+                activeTab === tab.key
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <tab.icon className="size-4" />
+              <span className="sm:hidden">{tab.label}</span>
+              <span className="hidden sm:inline">{tab.labelFull}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* ─── Team Members Tab ──────────────────────────────────────────── */}
       {activeTab === "users" && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-500/10 text-green-600 rounded-full text-xs font-medium">
-                  <span className="size-1.5 rounded-full bg-green-500" />
-                  {activeUsers.length} Active
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-green-500/10 text-green-600 rounded-full text-xs font-medium">
+                <span className="size-1.5 rounded-full bg-green-500" />
+                {activeUsers.length} Active
+              </span>
+              {inactiveUsers.length > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted text-muted-foreground rounded-full text-xs font-medium">
+                  {inactiveUsers.length} Inactive
                 </span>
-                {inactiveUsers.length > 0 && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-muted text-muted-foreground rounded-full text-xs font-medium">
-                    {inactiveUsers.length} Inactive
-                  </span>
-                )}
-              </div>
+              )}
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={fetchUsers} disabled={usersLoading}>
-                <RefreshCw className={`size-4 mr-2 ${usersLoading ? "animate-spin" : ""}`} />
-                Refresh
+                <RefreshCw className={`size-4 sm:mr-2 ${usersLoading ? "animate-spin" : ""}`} />
+                <span className="hidden sm:inline">Refresh</span>
               </Button>
               <Button size="sm" onClick={() => setShowCreateDialog(true)}>
-                <UserPlus className="size-4 mr-2" />
-                Add Team Member
+                <UserPlus className="size-4 mr-1 sm:mr-2" />
+                <span className="hidden sm:inline">Add Team Member</span>
+                <span className="sm:hidden">Add</span>
               </Button>
             </div>
           </div>
@@ -598,103 +600,146 @@ export default function SettingsPage() {
                   {usersError || "No users found"}
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>User</TableHead>
-                      <TableHead>Role</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Last Login</TableHead>
-                      <TableHead>Joined</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <>
+                  {/* Mobile card view */}
+                  <div className="lg:hidden divide-y divide-border">
                     {users.map((u) => {
                       const role = getRoleMeta(u.role);
                       const RoleIcon = role.icon;
                       return (
-                        <TableRow key={u.id} className={u.isActive !== "true" ? "opacity-50" : ""}>
-                          <TableCell>
+                        <div key={u.id} className={`p-4 space-y-3 ${u.isActive !== "true" ? "opacity-50" : ""}`}>
+                          <div className="flex items-start justify-between">
                             <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
+                              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary shrink-0">
                                 {(u.firstName?.[0] || u.email[0]).toUpperCase()}
                               </div>
-                              <div>
-                                <p className="font-medium text-sm">
+                              <div className="min-w-0">
+                                <p className="font-medium text-sm truncate">
                                   {[u.firstName, u.lastName].filter(Boolean).join(" ") || "—"}
                                 </p>
-                                <p className="text-xs text-muted-foreground">{u.email}</p>
+                                <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                               </div>
                             </div>
-                          </TableCell>
-                          <TableCell>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <Button variant="ghost" size="icon" className="size-9" onClick={() => setEditingUser(u)} title="Edit user">
+                                <Pencil className="size-3.5" />
+                              </Button>
+                              <Button variant="ghost" size="icon" className="size-9" onClick={() => handleToggleActive(u)} title={u.isActive === "true" ? "Deactivate" : "Reactivate"}>
+                                {u.isActive === "true" ? <PowerOff className="size-3.5 text-red-500" /> : <Power className="size-3.5 text-green-500" />}
+                              </Button>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2 flex-wrap">
                             <Badge variant={role.badge} className="gap-1">
                               <RoleIcon className={`size-3 ${role.color}`} />
                               {role.label}
                             </Badge>
-                          </TableCell>
-                          <TableCell>
                             {u.isActive === "true" ? (
                               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-600">
-                                <span className="size-1.5 rounded-full bg-green-500" />
-                                Active
+                                <span className="size-1.5 rounded-full bg-green-500" /> Active
                               </span>
                             ) : (
                               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                                <span className="size-1.5 rounded-full bg-gray-400" />
-                                Inactive
+                                <span className="size-1.5 rounded-full bg-gray-400" /> Inactive
                               </span>
                             )}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {u.lastLoginAt
-                              ? new Date(u.lastLoginAt).toLocaleDateString("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                  hour: "numeric",
-                                  minute: "2-digit",
-                                })
-                              : "Never"}
-                          </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
-                            {new Date(u.createdAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                            })}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                onClick={() => setEditingUser(u)}
-                                title="Edit user"
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-8"
-                                onClick={() => handleToggleActive(u)}
-                                title={u.isActive === "true" ? "Deactivate" : "Reactivate"}
-                              >
-                                {u.isActive === "true" ? (
-                                  <PowerOff className="size-3.5 text-red-500" />
-                                ) : (
-                                  <Power className="size-3.5 text-green-500" />
-                                )}
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
+                            <span className="text-xs text-muted-foreground ml-auto">
+                              {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Never logged in"}
+                            </span>
+                          </div>
+                        </div>
                       );
                     })}
-                  </TableBody>
-                </Table>
+                  </div>
+                  {/* Desktop table view */}
+                  <div className="hidden lg:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>User</TableHead>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Last Login</TableHead>
+                          <TableHead>Joined</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {users.map((u) => {
+                          const role = getRoleMeta(u.role);
+                          const RoleIcon = role.icon;
+                          return (
+                            <TableRow key={u.id} className={u.isActive !== "true" ? "opacity-50" : ""}>
+                              <TableCell>
+                                <div className="flex items-center gap-3">
+                                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-semibold text-primary">
+                                    {(u.firstName?.[0] || u.email[0]).toUpperCase()}
+                                  </div>
+                                  <div>
+                                    <p className="font-medium text-sm">
+                                      {[u.firstName, u.lastName].filter(Boolean).join(" ") || "—"}
+                                    </p>
+                                    <p className="text-xs text-muted-foreground">{u.email}</p>
+                                  </div>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant={role.badge} className="gap-1">
+                                  <RoleIcon className={`size-3 ${role.color}`} />
+                                  {role.label}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                {u.isActive === "true" ? (
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-green-600">
+                                    <span className="size-1.5 rounded-full bg-green-500" />
+                                    Active
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                    <span className="size-1.5 rounded-full bg-gray-400" />
+                                    Inactive
+                                  </span>
+                                )}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {u.lastLoginAt
+                                  ? new Date(u.lastLoginAt).toLocaleDateString("en-US", {
+                                      month: "short",
+                                      day: "numeric",
+                                      hour: "numeric",
+                                      minute: "2-digit",
+                                    })
+                                  : "Never"}
+                              </TableCell>
+                              <TableCell className="text-sm text-muted-foreground">
+                                {new Date(u.createdAt).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric",
+                                })}
+                              </TableCell>
+                              <TableCell className="text-right">
+                                <div className="flex items-center justify-end gap-1">
+                                  <Button variant="ghost" size="icon" className="size-8" onClick={() => setEditingUser(u)} title="Edit user">
+                                    <Pencil className="size-3.5" />
+                                  </Button>
+                                  <Button variant="ghost" size="icon" className="size-8" onClick={() => handleToggleActive(u)} title={u.isActive === "true" ? "Deactivate" : "Reactivate"}>
+                                    {u.isActive === "true" ? (
+                                      <PowerOff className="size-3.5 text-red-500" />
+                                    ) : (
+                                      <Power className="size-3.5 text-green-500" />
+                                    )}
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

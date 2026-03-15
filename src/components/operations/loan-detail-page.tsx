@@ -201,80 +201,61 @@ export function LoanDetailPage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between">
-        <div className="space-y-1">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
           <button
             onClick={() => router.push("/loans")}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors py-1"
           >
             <ArrowLeft className="w-3 h-3" /> Back to Loans
           </button>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold tracking-tight">{id}</h1>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={fetchApp}>
+              <RefreshCw className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">Refresh</span>
+            </Button>
+            <PromoteButton app={app} appType={appType} router={router} />
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight">{id}</h1>
             <Badge className={statusColors[app.status] || "bg-gray-100 text-gray-800"}>
               {app.status?.replace(/_/g, " ")}
             </Badge>
           </div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>
-              {appType === "quick"
-                ? "Quick Application"
-                : appType === "full"
-                  ? "Full Application"
-                  : "Pre-Qualification"}
-            </span>
-            {loanType && (
-              <>
-                <span>·</span>
-                <span>{LOAN_TYPE_LABELS[loanType] || loanType}</span>
-              </>
-            )}
-            {appName && (
-              <>
-                <span>·</span>
-                <span>{appName}</span>
-              </>
-            )}
-            {state && (
-              <>
-                <span>·</span>
-                <span>{state}</span>
-              </>
-            )}
-            {app.createdAt && (
-              <>
-                <span>·</span>
-                <span>Created {new Date(app.createdAt).toLocaleDateString()}</span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={fetchApp}>
-            <RefreshCw className="w-4 h-4 mr-1" /> Refresh
-          </Button>
-          <PromoteButton app={app} appType={appType} router={router} />
+          <p className="text-sm text-muted-foreground mt-1">
+            {appType === "quick"
+              ? "Quick Application"
+              : appType === "full"
+                ? "Full Application"
+                : "Pre-Qualification"}
+            {loanType && ` · ${LOAN_TYPE_LABELS[loanType] || loanType}`}
+            {appName && ` · ${appName}`}
+            {app.createdAt && ` · ${new Date(app.createdAt).toLocaleDateString()}`}
+          </p>
         </div>
       </div>
 
       {/* Tabs */}
       <Tabs defaultValue="overview">
-        <TabsList className="w-full flex-wrap">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="borrower">Borrower</TabsTrigger>
-          <TabsTrigger value="property">Property & Loan</TabsTrigger>
-          <TabsTrigger value="sizing">Deal Sizing</TabsTrigger>
-          {(loanType === "fix_and_flip" || loanType === "ground_up") && (
-            <TabsTrigger value="scope">Scope of Work</TabsTrigger>
-          )}
-          {appType !== "quick" && (
-            <TabsTrigger value="experience">Experience</TabsTrigger>
-          )}
-          <TabsTrigger value="admin">Admin</TabsTrigger>
-          <TabsTrigger value="activity" onClick={fetchLogs}>
-            Activity
-          </TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto scrollbar-hide -mx-4 px-4">
+          <TabsList className="w-max flex-nowrap h-auto p-1">
+            <TabsTrigger value="overview" className="flex-none">Overview</TabsTrigger>
+            <TabsTrigger value="borrower" className="flex-none">Borrower</TabsTrigger>
+            <TabsTrigger value="property" className="flex-none">Property</TabsTrigger>
+            <TabsTrigger value="sizing" className="flex-none">Sizing</TabsTrigger>
+            {(loanType === "fix_and_flip" || loanType === "ground_up") && (
+              <TabsTrigger value="scope" className="flex-none">Scope</TabsTrigger>
+            )}
+            {appType !== "quick" && (
+              <TabsTrigger value="experience" className="flex-none">Experience</TabsTrigger>
+            )}
+            <TabsTrigger value="admin" className="flex-none">Admin</TabsTrigger>
+            <TabsTrigger value="activity" className="flex-none" onClick={fetchLogs}>
+              Activity
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         {/* ─── Overview Tab ────────────────────────────────────── */}
         <TabsContent value="overview" className="mt-6">

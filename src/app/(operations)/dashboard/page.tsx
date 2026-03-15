@@ -65,23 +65,23 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-heading font-semibold text-foreground tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-heading font-semibold text-foreground tracking-tight">
             Inspire
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
             Real-time operations across the USDV Capital lending platform
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchData} disabled={loading}>
+        <Button variant="outline" size="sm" onClick={fetchData} disabled={loading} className="self-start sm:self-auto">
           <RefreshCw className={`w-4 h-4 mr-2 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       </div>
 
       {/* ─── Summary Cards: Loans, Partners, Agents ──────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
@@ -154,17 +154,17 @@ export default function DashboardPage() {
                 { icon: Ruler, name: "Gauge", role: "Deal Sizing", color: "text-emerald-400", model: "gpt-5.4" },
                 { icon: FileText, name: "Mint", role: "Quote & Term Sheet", color: "text-cyan-400", model: "gpt-5.4" },
                 { icon: Search, name: "Recon", role: "Third-Party Reports", color: "text-amber-400", model: "gpt-5.3-codex" },
-                { icon: FolderArchive, name: "Vault", role: "Document Classification", color: "text-violet-400", model: "gpt-5.3-codex" },
+                { icon: FolderArchive, name: "Vault", role: "Doc Classification", color: "text-violet-400", model: "gpt-5.3-codex" },
                 { icon: Scale, name: "Arbiter", role: "AI Underwriting", color: "text-rose-400", model: "gpt-5.4" },
-                { icon: GitBranch, name: "Pulse", role: "Pipeline Manager", color: "text-blue-400", model: "gpt-5.3-codex-spark" },
+                { icon: GitBranch, name: "Pulse", role: "Pipeline Mgr", color: "text-blue-400", model: "gpt-5.3-codex-spark" },
                 { icon: ClipboardList, name: "Ledger", role: "Task & Activity", color: "text-orange-400", model: "gpt-5.3-codex-spark" },
                 { icon: Inbox, name: "Dispatch", role: "Inbox Triage", color: "text-teal-400", model: "gpt-5.3-codex" },
               ].map((a) => (
                 <div key={a.name} className="flex items-center gap-2">
-                  <a.icon className={`w-3 h-3 ${a.color}`} />
-                  <span className="text-muted-foreground">{a.name}</span>
-                  <span className="text-[10px] text-muted-foreground/60 ml-auto">{a.role}</span>
-                  <span className="text-[9px] font-mono text-primary/60">{a.model}</span>
+                  <a.icon className={`w-3 h-3 shrink-0 ${a.color}`} />
+                  <span className="text-muted-foreground truncate">{a.name}</span>
+                  <span className="text-[10px] text-muted-foreground/60 ml-auto shrink-0">{a.role}</span>
+                  <span className="text-[9px] font-mono text-primary/60 shrink-0 hidden sm:inline">{a.model}</span>
                 </div>
               ))}
             </div>
@@ -173,7 +173,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ─── KPI Cards ───────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KpiCard
           title="Total Loan Volume"
           value={formatCurrency(kpis.totalLoanVolume)}
