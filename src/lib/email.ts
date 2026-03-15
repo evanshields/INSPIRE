@@ -8,6 +8,10 @@ import { DECISION_CONFIG } from "./constants";
 
 const resendApiKey = process.env.RESEND_API_KEY_BORROW || process.env.RESEND_API_KEY;
 const resend = resendApiKey ? new Resend(resendApiKey) : null;
+
+// All-access key for sending from any domain (inspire, borrow, etc.)
+const resendAllAccessKey = process.env.RESEND_API_KEY;
+const resendAllAccess = resendAllAccessKey ? new Resend(resendAllAccessKey) : resend;
 const NOTIFICATION_EMAIL = process.env.NOTIFICATION_EMAIL || "todd@usdvcapital.com";
 const FROM_EMAIL = process.env.FROM_EMAIL || "notifications@borrow.usdvcapital.com";
 
@@ -288,6 +292,150 @@ export async function sendBorrowerConfirmation(
     console.error("Failed to send borrower confirmation email:", error);
   }
 }
+
+// ─── Team Invitation Email ───────────────────────────────────────────────────
+
+interface InviteEmailData {
+  email: string;
+  firstName: string | null;
+  role: string;
+  password: string;
+  invitedBy: string;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  superadmin: "Super Admin",
+  admin: "Admin",
+  underwriter: "Underwriter",
+  processor: "Processor",
+  viewer: "Viewer",
+};
+
+const ROLE_DESCRIPTIONS: Record<string, string> = {
+  superadmin: "Full system access including user management, all operations, and system settings.",
+  admin: "Manage borrowers, pipeline, partners, and day-to-day operations.",
+  underwriter: "Review and approve loan applications, score deals, and add notes.",
+  processor: "Process loan applications, update statuses, and manage documents.",
+  viewer: "Read-only access to dashboards and application data.",
+};
+
+export async function sendTeamInvitation(data: InviteEmailData) {
+  if (!resendAllAccess) {
+    console.log("Resend not configured - skipping invitation email");
+    return;
+  }
+
+  const roleLabel = ROLE_LABELS[data.role] || data.role;
+  const roleDescription = ROLE_DESCRIPTIONS[data.role] || "";
+  const greeting = data.firstName ? escapeHtml(data.firstName) : "there";
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+    <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+        <tr><td align="center" style="padding: 40px 20px;">
+          <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+
+            <!-- Header -->
+            <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+              <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+              <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+            </td></tr>
+            <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+
+            <!-- Welcome -->
+            <tr><td style="padding: 40px 40px 24px 40px;">
+              <h1 style="margin: 0 0 8px 0; font-family: Georgia, 'Times New Roman', serif; font-size: 28px; color: #000000;">Welcome to Inspire</h1>
+              <p style="margin: 0; font-size: 14px; color: #888888; letter-spacing: 1px;">USDV Capital Agentic Operations Platform</p>
+            </td></tr>
+
+            <!-- Body -->
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <p style="margin: 0; font-size: 15px; color: #333333; line-height: 1.7;">
+                Hey ${greeting},
+              </p>
+              <p style="margin: 16px 0 0 0; font-size: 15px; color: #333333; line-height: 1.7;">
+                ${escapeHtml(data.invitedBy)} has invited you to join <strong>Inspire</strong>, our operations command center for managing lending operations, borrower pipelines, and AI agents.
+              </p>
+            </td></tr>
+
+            <!-- Role Badge -->
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="background-color: #f0f4ff; padding: 20px 24px; border-radius: 8px; border-left: 4px solid #0171E2;">
+                  <p style="margin: 0 0 4px 0; font-size: 12px; color: #0171E2; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Your Role</p>
+                  <p style="margin: 0 0 8px 0; font-size: 18px; color: #000000; font-weight: 700;">${escapeHtml(roleLabel)}</p>
+                  <p style="margin: 0; font-size: 14px; color: #555555; line-height: 1.5;">${escapeHtml(roleDescription)}</p>
+                </td></tr>
+              </table>
+            </td></tr>
+
+            <!-- Credentials -->
+            <tr><td style="padding: 0 40px 24px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="background-color: #f9fafb; padding: 20px 24px; border-radius: 8px;">
+                  <p style="margin: 0 0 4px 0; font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Your Login Credentials</p>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top: 12px;">
+                    <tr>
+                      <td style="padding: 8px 0; font-size: 14px; color: #666; width: 80px; vertical-align: top;">Email</td>
+                      <td style="padding: 8px 0; font-size: 14px; color: #000; font-weight: 600;">${escapeHtml(data.email)}</td>
+                    </tr>
+                    <tr>
+                      <td style="padding: 8px 0; font-size: 14px; color: #666; vertical-align: top;">Password</td>
+                      <td style="padding: 8px 0; font-size: 14px; color: #000; font-family: 'Courier New', monospace; font-weight: 600; letter-spacing: 0.5px;">${escapeHtml(data.password)}</td>
+                    </tr>
+                  </table>
+                </td></tr>
+              </table>
+            </td></tr>
+
+            <!-- Security Notice -->
+            <tr><td style="padding: 0 40px 32px 40px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr><td style="background-color: #fffbeb; padding: 16px 20px; border-radius: 8px; border-left: 4px solid #f59e0b;">
+                  <p style="margin: 0; font-size: 13px; color: #92400e; line-height: 1.5;">
+                    <strong>Important:</strong> Please change your password after your first login. Go to <strong>Settings &rarr; My Account</strong> to update it.
+                  </p>
+                </td></tr>
+              </table>
+            </td></tr>
+
+            <!-- CTA -->
+            <tr><td style="padding: 0 40px 40px 40px; text-align: center;">
+              <a href="https://inspire.usdvcapital.com/login" style="display: inline-block; background-color: #0171E2; color: #ffffff; text-decoration: none; padding: 16px 48px; border-radius: 6px; font-weight: 600; font-size: 15px;">Sign In to Inspire</a>
+            </td></tr>
+
+            <!-- Footer -->
+            <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: #888888;">
+                <a href="https://inspire.usdvcapital.com" style="color: #0171E2; text-decoration: none;">inspire.usdvcapital.com</a>
+              </p>
+              <p style="margin: 0; font-size: 10px; color: #555555; letter-spacing: 2px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+            </td></tr>
+
+          </table>
+        </td></tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  try {
+    const result = await resendAllAccess!.emails.send({
+      from: `Inspire by USDV Capital <inspire@inspire.usdvcapital.com>`,
+      to: data.email,
+      subject: `You've been invited to Inspire — USDV Capital Operations`,
+      html: emailHtml,
+    });
+    console.log("Team invitation email sent:", result.data?.id);
+  } catch (error) {
+    console.error("Failed to send team invitation email:", error);
+  }
+}
+
+// ─── Quick App Confirmation ──────────────────────────────────────────────────
 
 interface QuickAppEmailData {
   id: string;

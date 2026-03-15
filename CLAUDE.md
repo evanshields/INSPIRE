@@ -15,17 +15,29 @@ There is no test suite configured yet.
 
 ## Architecture
 
-**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui (base-nova style) + Supabase + NextAuth
+**Stack:** Next.js 16 (App Router) + TypeScript + Tailwind CSS v4 + shadcn/ui (base-nova style) + Supabase + Drizzle ORM
 
 **Path alias:** `@/*` → `./src/*`
 
+**Unified Platform — Hostname Routing:**
+One codebase serves multiple subdomains via `src/middleware.ts`:
+- `borrow.usdvcapital.com` → borrower-facing pages (landing, /apply, /prequal, etc.)
+- `inspire.usdvcapital.com` → operations dashboard (/dashboard, /borrowers, /agents, etc.)
+- `partner.usdvcapital.com` → partner portal (stub)
+- `localhost` → dev mode (all routes accessible)
+
 **Structure:**
 - `src/app/(public)/` — Borrower-facing pages (landing, /apply, /prequal, /application, /schedule-call, /my-applications)
-- `src/app/(internal)/` — Internal team pages (/admin dashboard)
-- `src/app/api/` — API routes (quick-apply, preapproval, full-application, admin, my-applications)
+- `src/app/(operations)/` — Operations dashboard (layout with sidebar nav + auth guard)
+  - `/login`, `/dashboard`, `/borrowers`, `/partners`, `/investors`, `/agents`, `/pipeline`, `/settings`
+- `src/app/api/` — API routes
+  - `/api/admin/*` — Admin auth, session, application management
+  - `/api/v1/*` — Versioned API (agents/status, applications, partners)
+  - `/api/quick-apply`, `/api/preapproval`, `/api/full-application` — Borrower APIs
 - `src/components/borrow/` — Borrower page components (HeroSection, LoanCalculator, etc.)
+- `src/components/operations/` — Operations components (ApplicationDetail)
 - `src/components/ui/` — shadcn/ui components (added via `npx shadcn add <component>`)
-- `src/lib/` — Shared modules (constants, scoring, email, encryption, utils)
+- `src/lib/` — Shared modules (constants, scoring, email, encryption, utils, openclaw)
 
 ## Key Patterns
 
@@ -37,7 +49,11 @@ There is no test suite configured yet.
 - Slider `onValueChange` receives `number | readonly number[]` — use `Array.isArray(v) ? v[0] : v`
 - Checkbox uses `checked`/`onCheckedChange` from `@base-ui/react/checkbox`
 
-**Theming:** 9 themes using oklch color space. Public layout forces `data-theme="usdv-capital"`. Internal layout uses user's chosen theme.
+**Theming:** 9 themes using oklch color space. Public layout forces `data-theme="usdv-capital"`. Operations layout uses user's chosen theme.
+
+**Auth:** Custom bcrypt auth with cross-subdomain cookies (`domain: '.usdvcapital.com'` in production). Session in `admin_session` httpOnly cookie. Auth helper: `getAuthUser(request, allowedRoles?)` in `src/lib/db/admin-auth.ts`. Default admin seeded on first request.
+
+**OpenClaw:** Gateway integration in `src/lib/openclaw.ts`. Gateway at `http://localhost:18789`. Health check and agent status endpoints.
 
 **Forms:** Use `react-hook-form` + `zod` + `@hookform/resolvers` for form validation. Custom Form components in `src/components/ui/form.tsx`. Zod v4 uses `{ message: "..." }` not `{ required_error: "..." }` for enums.
 
