@@ -270,6 +270,29 @@ export const activityLogs = pgTable(
   ]
 );
 
+// ========================================
+// CRON JOB RUNS (Scheduled Task History)
+// ========================================
+export const cronJobRuns = pgTable(
+  "cron_job_runs",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    jobName: text("job_name").notNull(),
+    status: text("status").notNull().default("running"), // running | success | error
+    result: jsonb("result"),
+    error: text("error"),
+    durationMs: integer("duration_ms"),
+    startedAt: timestamp("started_at").notNull().defaultNow(),
+    completedAt: timestamp("completed_at"),
+  },
+  (table) => [
+    index("idx_cron_runs_job").on(table.jobName),
+    index("idx_cron_runs_started").on(table.startedAt),
+  ]
+);
+
 // Type exports for use in API routes
 export type QuickApplication = typeof quickApplications.$inferSelect;
 export type NewQuickApplication = typeof quickApplications.$inferInsert;
@@ -284,3 +307,4 @@ export type NewAdminUser = typeof adminUsers.$inferInsert;
 export type AdminSession = typeof adminSessions.$inferSelect;
 export type BorrowerSession = typeof borrowerSessions.$inferSelect;
 export type ActivityLog = typeof activityLogs.$inferSelect;
+export type CronJobRun = typeof cronJobRuns.$inferSelect;

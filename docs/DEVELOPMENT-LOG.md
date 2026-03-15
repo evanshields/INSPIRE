@@ -4,7 +4,44 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
-## 2026-03-15 — Dashboard Restructure, Loans Tab, Magic Link Auth, Email Fixes
+## 2026-03-15 (Session 2) — Cron Jobs, Handoff Docs, Email Fixes
+
+**Built by:** Todd + Claude Code
+
+### Scheduled Tasks (Cron Jobs)
+- New `cron_job_runs` database table tracks execution history
+- 4 cron jobs running via system crontab, secured with `x-cron-secret` header:
+  - **Token Cleanup** (hourly) — deletes expired magic link tokens and admin sessions
+  - **Pipeline Summary** (daily 7am ET) — emails daily KPI summary to todd@usdvcapital.com
+  - **Health Check** (every 5 min) — monitors Inspire app, database, and OpenClaw gateway; sends alert email if anything is down
+  - **Analytics Snapshot** (daily midnight ET) — captures daily KPI snapshot for historical trend analysis
+- Updated **Agents page** — now split into "AI Agents" (OpenClaw) and "Scheduled Tasks" sections
+- Scheduled Tasks cards show: description, schedule, last run time, duration, status (green/red)
+- Recent Runs log shows last 20 cron executions with status badges
+
+### Documentation
+- **HANDOFF.md** — complete technical handoff for Evan (architecture, schema, APIs, infrastructure, gotchas)
+- **EXECUTIVE-SUMMARY.md** — maps Apex/Atlas/Inspire vision to implementation status, 90-day sprint plan, revenue targets
+- **DEVELOPMENT-LOG.md** — daily progress log for collaboration (this file)
+
+### Email Fixes
+- Phone corrected across all templates: `(833) 990-USDV` → `(888) 599-USDV`
+- Removed "Reply to this email" (system emails, not monitored)
+- Added `underwriting@usdvcapital.com` as contact in all footers
+- Updated `replyTo` headers to `underwriting@usdvcapital.com`
+
+### Route Rename
+- `/borrowers` → `/loans` with 308 redirect for old bookmarks
+- Updated middleware, sidebar nav, CLAUDE.md
+
+### Decisions Made
+- Cron jobs on Agents tab (not separate tab) — groups all automation together
+- `DEVELOPMENT-LOG.md` not `CHANGELOG.md` — avoids conflicts with tool conventions
+- Dev log updated per-session (not via cron) — only gets entries when actual work happens
+
+---
+
+## 2026-03-15 (Session 1) — Dashboard Restructure, Loans Tab, Magic Link Auth
 
 **Built by:** Todd + Claude Code
 

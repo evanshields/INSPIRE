@@ -31,7 +31,7 @@ const OPERATIONS_PATHS = [
   "/login",
 ];
 
-const OPERATIONS_API_PREFIXES = ["/api/admin", "/api/v1"];
+const OPERATIONS_API_PREFIXES = ["/api/admin", "/api/v1", "/api/cron"];
 
 // --- Always allowed (static assets, etc.) ---
 const ALWAYS_ALLOW_PREFIXES = ["/_next", "/assets", "/favicon.ico"];
