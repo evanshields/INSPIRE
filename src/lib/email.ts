@@ -267,7 +267,7 @@ export async function sendBorrowerConfirmation(
               <p style="margin: 4px 0 0 0; font-size: 16px; color: #000000; font-weight: 600; letter-spacing: 1px;">${escapeHtml(application.id)}</p>
             </td></tr>
             <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
-              <p style="margin: 0 0 8px 0; font-size: 13px; color: #888888;">Questions? Reply to this email or call us at <span style="color: #ffffff;">(833) 990-USDV</span></p>
+              <p style="margin: 0 0 8px 0; font-size: 13px; color: #888888;">Questions? Contact us at <a href="mailto:underwriting@usdvcapital.com" style="color: #0171E2; text-decoration: none;">underwriting@usdvcapital.com</a> or call <span style="color: #ffffff;">(888) 599-USDV</span></p>
               <p style="margin: 0; font-size: 12px; color: #666666;">
                 <a href="https://borrow.usdvcapital.com" style="color: #0171E2; text-decoration: none;">borrow.usdvcapital.com</a>
               </p>
@@ -461,10 +461,10 @@ export async function sendQuickAppConfirmation(app: QuickAppEmailData) {
   try {
     const result = await resend.emails.send({
       from: `USDV Capital <${FROM_EMAIL}>`,
-      replyTo: "support@usdvcapital.com",
+      replyTo: "underwriting@usdvcapital.com",
       to: app.email,
       subject: `Application Received — ${loanTypeLabels[app.loanType] || app.loanType} in ${app.propertyState}`,
-      text: `Thanks, ${app.fullName.split(" ")[0]}!\n\nWe've received your application and our team is reviewing your deal now. You'll hear from us within 24 hours.\n\nLoan Type: ${loanTypeLabels[app.loanType] || app.loanType}\nProperty State: ${app.propertyState}\nProperty Value: ${app.propertyValue}\nFinancing Needed: ${app.financingNeeded}\n\nWant to speed things up? Complete our detailed pre-qualification:\nhttps://borrow.usdvcapital.com/prequal?prefill=${app.id}\n\nUSDV Capital | (833) 990-USDV`,
+      text: `Thanks, ${app.fullName.split(" ")[0]}!\n\nWe've received your application and our team is reviewing your deal now. You'll hear from us within 24 hours.\n\nLoan Type: ${loanTypeLabels[app.loanType] || app.loanType}\nProperty State: ${app.propertyState}\nProperty Value: ${app.propertyValue}\nFinancing Needed: ${app.financingNeeded}\n\nWant to speed things up? Complete our detailed pre-qualification:\nhttps://borrow.usdvcapital.com/prequal?prefill=${app.id}\n\nunderwriting@usdvcapital.com | (888) 599-USDV`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -492,7 +492,8 @@ export async function sendQuickAppConfirmation(app: QuickAppEmailData) {
                   <p style="color: #333; font-size: 15px; line-height: 1.6;">Want to speed things up? <a href="https://borrow.usdvcapital.com/prequal?prefill=${app.id}" style="color: #0171E2; font-weight: 600;">Complete our detailed pre-qualification</a> to get a faster decision.</p>
                 </td></tr>
                 <tr><td style="padding: 24px 40px; background: #f8f9fa; text-align: center;">
-                  <p style="margin: 0; font-size: 13px; color: #888;">USDV Capital | (833) 990-USDV</p>
+                  <p style="margin: 0 0 4px 0; font-size: 13px; color: #888;"><a href="mailto:underwriting@usdvcapital.com" style="color: #0171E2; text-decoration: none;">underwriting@usdvcapital.com</a> | (888) 599-USDV</p>
+                  <p style="margin: 0; font-size: 12px; color: #aaa;"><a href="https://borrow.usdvcapital.com" style="color: #999; text-decoration: none;">borrow.usdvcapital.com</a></p>
                 </td></tr>
               </table>
             </td></tr>
@@ -526,10 +527,10 @@ export async function sendBorrowerMagicLink(data: MagicLinkEmailData) {
   try {
     const result = await sender.emails.send({
       from: `USDV Capital <notifications@borrow.usdvcapital.com>`,
-      replyTo: "support@usdvcapital.com",
+      replyTo: "underwriting@usdvcapital.com",
       to: data.email,
       subject: "Sign in to your USDV Capital applications",
-      text: `Sign in to USDV Capital\n\nClick the link below to securely access your applications:\n\n${verifyUrl}\n\nThis link expires in 15 minutes. If you didn't request this, you can safely ignore this email.\n\nUSDV Capital | (833) 990-USDV`,
+      text: `Sign in to USDV Capital\n\nClick the link below to securely access your applications:\n\n${verifyUrl}\n\nThis link expires in 15 minutes. If you didn't request this, you can safely ignore this email.\n\nunderwriting@usdvcapital.com | (888) 599-USDV`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -555,7 +556,8 @@ export async function sendBorrowerMagicLink(data: MagicLinkEmailData) {
                   <p style="color: #ccc; font-size: 11px; line-height: 1.5; margin: 16px 0 0; word-break: break-all;">${verifyUrl}</p>
                 </td></tr>
                 <tr><td style="padding: 24px 40px; background: #f8f9fa; text-align: center;">
-                  <p style="margin: 0; font-size: 13px; color: #888;">USDV Capital | (833) 990-USDV</p>
+                  <p style="margin: 0 0 4px 0; font-size: 13px; color: #888;"><a href="mailto:underwriting@usdvcapital.com" style="color: #0171E2; text-decoration: none;">underwriting@usdvcapital.com</a> | (888) 599-USDV</p>
+                  <p style="margin: 0; font-size: 12px; color: #aaa;"><a href="https://borrow.usdvcapital.com" style="color: #999; text-decoration: none;">borrow.usdvcapital.com</a></p>
                 </td></tr>
               </table>
             </td></tr>
