@@ -228,7 +228,7 @@ export default function LoansPage() {
   const needsReview = applications.filter((a) => a.decision === "needs_review").length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 min-w-0 overflow-x-hidden">
       {/* Detail Panel */}
       {selectedApp && (
         <ApplicationDetail
@@ -252,7 +252,7 @@ export default function LoansPage() {
           <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
         </div>
         <Link href="/loans/new" className="shrink-0">
-          <Button size="sm" className="sm:size-default">
+          <Button size="sm">
             <Plus className="w-4 h-4 sm:mr-1" /> <span className="hidden sm:inline">New Application</span>
           </Button>
         </Link>
@@ -301,17 +301,17 @@ export default function LoansPage() {
       {/* ─── Pre-Approvals Tab ──────────────────────────────────────────── */}
       {activeTab === "applications" && (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total</p><p className="text-2xl sm:text-3xl font-bold">{applications.length}</p></div><FileText className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Submitted</p><p className="text-2xl sm:text-3xl font-bold">{submitted}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Approved</p><p className="text-2xl sm:text-3xl font-bold">{approved}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Needs Review</p><p className="text-2xl sm:text-3xl font-bold">{needsReview}</p></div><Clock className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+          <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Total</p><p className="text-lg sm:text-3xl font-bold">{applications.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Submitted</p><p className="text-lg sm:text-3xl font-bold">{submitted}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Approved</p><p className="text-lg sm:text-3xl font-bold">{approved}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Review</p><p className="text-lg sm:text-3xl font-bold">{needsReview}</p></div></CardContent></Card>
           </div>
 
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
               <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Pre-Qualification Applications</h2>
+                <h2 className="text-base sm:text-lg font-semibold">Pre-Qualification Applications</h2>
                 <div className="flex gap-2 flex-wrap">
                   <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
                     <SelectTrigger className="w-full sm:w-40"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -342,7 +342,7 @@ export default function LoansPage() {
               ) : (
                 <>
                   {/* Mobile card view */}
-                  <div className="md:hidden space-y-3">
+                  <div className="lg:hidden space-y-3">
                     {filteredApps.map((app) => (
                       <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
                         <div className="flex items-start justify-between">
@@ -371,7 +371,7 @@ export default function LoansPage() {
                     ))}
                   </div>
                   {/* Desktop table view */}
-                  <div className="hidden md:block overflow-x-auto">
+                  <div className="hidden lg:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -428,15 +428,15 @@ export default function LoansPage() {
       {/* ─── Quick Apps Tab ─────────────────────────────────────────────── */}
       {activeTab === "quick_apps" && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total Quick Apps</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.length}</p></div><Zap className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Today</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><Clock className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Linked to Pre-Qual</p><p className="text-2xl sm:text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div><ExternalLink className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Quick Apps</p><p className="text-xl sm:text-3xl font-bold">{quickApps.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Today</p><p className="text-xl sm:text-3xl font-bold">{quickApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Linked</p><p className="text-xl sm:text-3xl font-bold">{quickApps.filter((a) => a.linkedPrequalId).length}</p></div></CardContent></Card>
           </div>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Quick Applications</h2>
+                <h2 className="text-base sm:text-lg font-semibold">Quick Applications</h2>
                 <div className="relative w-full max-w-xs">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input placeholder="Search..." value={quickAppsSearch} onChange={(e) => setQuickAppsSearch(e.target.value)} className="pl-9" />
@@ -449,7 +449,7 @@ export default function LoansPage() {
               ) : (
                 <>
                   {/* Mobile card view */}
-                  <div className="md:hidden space-y-3">
+                  <div className="lg:hidden space-y-3">
                     {filteredQuickApps.map((app) => (
                       <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
                         <div className="flex items-start justify-between">
@@ -481,7 +481,7 @@ export default function LoansPage() {
                     ))}
                   </div>
                   {/* Desktop table view */}
-                  <div className="hidden md:block overflow-x-auto">
+                  <div className="hidden lg:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>
@@ -540,20 +540,20 @@ export default function LoansPage() {
         const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
         return (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Pre-Approved</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.length}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-500/50 shrink-0" /></div></CardContent></Card>
-              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Avg Score</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-              <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">→ Full App</p><p className="text-2xl sm:text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div><ClipboardList className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+            <div className="grid grid-cols-3 gap-2 sm:gap-4">
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Approved</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.length}</p></div></CardContent></Card>
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Avg Score</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div></CardContent></Card>
+              <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">→ Full App</p><p className="text-xl sm:text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div></CardContent></Card>
             </div>
             <Card>
-              <CardContent className="p-6">
-                <h2 className="text-lg font-semibold mb-4">Pre-Approved Applications</h2>
+              <CardContent className="p-4 sm:p-6 overflow-hidden">
+                <h2 className="text-base sm:text-lg font-semibold mb-4">Pre-Approved Applications</h2>
                 {preApprovedApps.length === 0 ? (
                   <div className="text-center py-12 text-muted-foreground">No pre-approved applications yet</div>
                 ) : (
                   <>
                     {/* Mobile card view */}
-                    <div className="md:hidden space-y-3">
+                    <div className="lg:hidden space-y-3">
                       {preApprovedApps.map((app) => (
                         <div key={app.id} className="border border-border rounded-lg p-4 space-y-3">
                           <div className="flex items-start justify-between">
@@ -580,7 +580,7 @@ export default function LoansPage() {
                       ))}
                     </div>
                     {/* Desktop table view */}
-                    <div className="hidden md:block overflow-x-auto">
+                    <div className="hidden lg:block overflow-x-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>
@@ -630,15 +630,15 @@ export default function LoansPage() {
       {/* ─── Full Apps Tab ──────────────────────────────────────────────── */}
       {activeTab === "full_apps" && (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Total Full Apps</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.length}</p></div><ClipboardList className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Submitted</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div><CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
-            <Card><CardContent className="p-4 sm:p-6"><div className="flex items-center justify-between"><div><p className="text-xs sm:text-sm text-muted-foreground">Today</p><p className="text-2xl sm:text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div><TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-muted-foreground/50 shrink-0" /></div></CardContent></Card>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Full Apps</p><p className="text-xl sm:text-3xl font-bold">{fullApps.length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Submitted</p><p className="text-xl sm:text-3xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div></CardContent></Card>
+            <Card><CardContent className="p-3 sm:p-6"><div><p className="text-[10px] sm:text-sm text-muted-foreground">Today</p><p className="text-xl sm:text-3xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div></CardContent></Card>
           </div>
           <Card>
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6 overflow-hidden">
               <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Full Applications</h2>
+                <h2 className="text-base sm:text-lg font-semibold">Full Applications</h2>
                 <div className="relative w-full max-w-xs">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input placeholder="Search..." value={fullAppsSearch} onChange={(e) => setFullAppsSearch(e.target.value)} className="pl-9" />
@@ -651,7 +651,7 @@ export default function LoansPage() {
               ) : (
                 <>
                   {/* Mobile card view */}
-                  <div className="md:hidden space-y-3">
+                  <div className="lg:hidden space-y-3">
                     {filteredFullApps.map((app) => {
                       const pg = app.primaryGuarantor || {};
                       const ei = app.entityInfo || {};
@@ -683,7 +683,7 @@ export default function LoansPage() {
                     })}
                   </div>
                   {/* Desktop table view */}
-                  <div className="hidden md:block overflow-x-auto">
+                  <div className="hidden lg:block overflow-x-auto">
                     <Table>
                       <TableHeader>
                         <TableRow>

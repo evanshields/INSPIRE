@@ -602,7 +602,7 @@ export default function SettingsPage() {
               ) : (
                 <>
                   {/* Mobile card view */}
-                  <div className="md:hidden divide-y divide-border">
+                  <div className="lg:hidden divide-y divide-border">
                     {users.map((u) => {
                       const role = getRoleMeta(u.role);
                       const RoleIcon = role.icon;
@@ -652,7 +652,7 @@ export default function SettingsPage() {
                     })}
                   </div>
                   {/* Desktop table view */}
-                  <div className="hidden md:block">
+                  <div className="hidden lg:block">
                     <Table>
                       <TableHeader>
                         <TableRow>
