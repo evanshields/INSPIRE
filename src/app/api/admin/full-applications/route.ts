@@ -3,6 +3,7 @@ import { getAuthUser } from "@/lib/db/admin-auth";
 import { db } from "@/lib/db";
 import { fullApplications } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
+import { logActivity } from "@/lib/db/audit";
 
 // GET /api/admin/full-applications
 export async function GET(request: NextRequest) {
@@ -30,4 +31,42 @@ export async function GET(request: NextRequest) {
   });
 
   return NextResponse.json({ success: true, applications });
+}
+
+// POST /api/admin/full-applications — manual creation
+export async function POST(request: NextRequest) {
+  const user = await getAuthUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await request.json();
+
+  if (!body.loanType) {
+    return NextResponse.json({ error: "loanType is required" }, { status: 400 });
+  }
+
+  const id = `USDV-FA-${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+
+  const [inserted] = await db
+    .insert(fullApplications)
+    .values({
+      id,
+      loanType: body.loanType,
+      status: "draft",
+      primaryGuarantor: body.primaryGuarantor || null,
+      entityInfo: body.entityInfo || null,
+    })
+    .returning({ id: fullApplications.id });
+
+  await logActivity({
+    applicationId: inserted.id,
+    activityType: "application_created_manual",
+    description: `Full application created manually by ${user.email}`,
+    newValue: { loanType: body.loanType, guarantor: body.primaryGuarantor?.fullName },
+    performedBy: user.email,
+    performedByName: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+  });
+
+  return NextResponse.json({ success: true, id: inserted.id });
 }

@@ -35,6 +35,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { ApplicationDetail } from "@/components/operations/application-detail";
+import { CreateApplicationDialog } from "@/components/operations/create-application-dialog";
 import {
   AreaChart,
   Area,
@@ -234,12 +235,32 @@ export default function LoansPage() {
             handleStatusChange(id, status);
             setSelectedApp({ ...selectedApp, status });
           }}
+          onAppUpdated={() => {
+            if (activeTab === "applications") fetchApplications();
+            else if (activeTab === "quick_apps") fetchQuickApps();
+            else if (activeTab === "full_apps") fetchFullApps();
+          }}
         />
       )}
 
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
-        <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
+          <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
+        </div>
+        <CreateApplicationDialog onCreated={(id, type) => {
+          // Refresh the relevant tab and open the new app
+          if (type === "quick") {
+            setActiveTab("quick_apps");
+            fetchQuickApps().then(() => setSelectedApp({ id, _type: "quick" }));
+          } else if (type === "prequal") {
+            setActiveTab("applications");
+            fetchApplications().then(() => setSelectedApp({ id, _type: "prequal" }));
+          } else if (type === "full") {
+            setActiveTab("full_apps");
+            fetchFullApps().then(() => setSelectedApp({ id, _type: "full" }));
+          }
+        }} />
       </div>
 
       {/* Tab Navigation */}

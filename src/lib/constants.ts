@@ -142,6 +142,7 @@ export const ADMIN_ROLES = [
 // Activity log types
 export const ACTIVITY_TYPES = [
   "application_created",
+  "application_created_manual",
   "application_submitted",
   "status_changed",
   "decision_updated",
@@ -152,6 +153,8 @@ export const ACTIVITY_TYPES = [
   "assets_updated",
   "guarantors_updated",
   "admin_notes_updated",
+  "field_edited",
+  "section_updated",
   "email_sent",
 ] as const;
 

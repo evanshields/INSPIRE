@@ -439,13 +439,23 @@ export default function SettingsPage() {
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [activeTab, setActiveTab] = useState<"users" | "roles" | "account">("users");
 
+  const [usersError, setUsersError] = useState("");
+
   const fetchUsers = useCallback(async () => {
     setUsersLoading(true);
+    setUsersError("");
     try {
       const res = await fetch("/api/admin/users", { credentials: "include" });
       const data = await res.json();
-      setUsers(data.users || []);
-    } catch {}
+      if (res.status === 401) {
+        setUsersError("Only Super Admins can manage team members. Log in with a superadmin account.");
+        setUsers([]);
+      } else {
+        setUsers(data.users || []);
+      }
+    } catch {
+      setUsersError("Failed to load users.");
+    }
     setUsersLoading(false);
   }, []);
 
@@ -584,7 +594,9 @@ export default function SettingsPage() {
               {usersLoading ? (
                 <div className="text-center py-12 text-muted-foreground">Loading users...</div>
               ) : users.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">No users found</div>
+                <div className="text-center py-12 text-muted-foreground">
+                  {usersError || "No users found"}
+                </div>
               ) : (
                 <Table>
                   <TableHeader>

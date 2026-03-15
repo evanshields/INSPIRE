@@ -7,13 +7,21 @@ import {
   Zap,
   Target,
   Users,
-  Bot,
   Handshake,
   RefreshCw,
   Loader2,
   Landmark,
   TrendingUp,
   FileText,
+  Crown,
+  Ruler,
+  FileText as FileTextIcon,
+  Search,
+  FolderArchive,
+  Scale,
+  GitBranch,
+  ClipboardList,
+  Inbox,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -130,15 +138,33 @@ export default function DashboardPage() {
         <Card>
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2">
-              <Bot className="w-4 h-4 text-purple-500" />
+              <Crown className="w-4 h-4 text-yellow-500" />
               <CardTitle className="text-sm font-medium">Agents</CardTitle>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col items-center justify-center h-32 text-center">
-              <Bot className="w-8 h-8 text-muted-foreground/30 mb-2" />
-              <p className="text-sm text-muted-foreground">OpenClaw AI agents</p>
-              <p className="text-xs text-muted-foreground/60 mt-1">Check Agents page for gateway status</p>
+            <div className="space-y-3 text-sm">
+              <div className="flex items-center gap-2 pb-2 border-b border-border">
+                <Crown className="w-3.5 h-3.5 text-yellow-400" />
+                <span className="font-medium text-foreground">Inspire</span>
+                <span className="text-xs text-muted-foreground ml-auto">Chief of Staff</span>
+              </div>
+              {[
+                { icon: Ruler, name: "Gauge", color: "text-emerald-400" },
+                { icon: FileText, name: "Mint", color: "text-cyan-400" },
+                { icon: Search, name: "Recon", color: "text-amber-400" },
+                { icon: FolderArchive, name: "Vault", color: "text-violet-400" },
+                { icon: Scale, name: "Arbiter", color: "text-rose-400" },
+                { icon: GitBranch, name: "Pulse", color: "text-blue-400" },
+                { icon: ClipboardList, name: "Ledger", color: "text-orange-400" },
+                { icon: Inbox, name: "Dispatch", color: "text-teal-400" },
+              ].map((a) => (
+                <div key={a.name} className="flex items-center gap-2">
+                  <a.icon className={`w-3 h-3 ${a.color}`} />
+                  <span className="text-muted-foreground">{a.name}</span>
+                  <span className="text-[10px] text-muted-foreground/40 ml-auto">coming soon</span>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

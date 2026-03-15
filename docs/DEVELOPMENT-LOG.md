@@ -4,6 +4,68 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-15 (Session 3) — Editable Applications, Audit Logging, Manual Creation, AI Agents Roster
+
+**Built by:** Todd + Claude Code
+
+### AI Agents Roster
+- Populated **Agents & Automation** tab with 8 named Inspire agents: Gauge (Deal Sizing), Mint (Quote & Term Sheet), Recon (Third-Party Reports), Vault (Document Classification), Arbiter (AI Underwriting), Pulse (Pipeline Manager), Ledger (Task & Activity), Dispatch (Inbox Triage)
+- Added **Inspire** as Chief of AI Staff — orchestrator agent commanding all 8 agents, displayed as hero card with golden Crown icon and gradient background
+- Each agent has a click-to-open modal with 3 tabs: Overview (mission, personality, integrations, metrics), Soul File (identity/directives/voice), Capabilities
+- All agents show "Coming Soon" badge
+- Updated Dashboard **Agents card** with full roster listing
+
+### Audit Logging
+- Created `src/lib/db/audit.ts` — `logActivity()`, `diffFields()`, `describeChanges()` utilities
+- Every edit to any application type is now logged with: who, what, when, old/new values
+- Activity types added to constants: `field_edited`, `application_created_manual`, `section_updated`
+- New API route: `GET /api/admin/activity-logs?applicationId=XXX`
+
+### Admin Edit API Routes (6 files)
+- `GET + PATCH /api/admin/quick-applications/[id]` — full CRUD with audit logging
+- `GET + PATCH /api/admin/full-applications/[id]` — SSN/EIN encryption handling, masked display
+- `GET + PATCH /api/admin/preapproval/[id]` — expanded from 4 to 17 editable fields
+- All PATCH routes compute diffs and log activity before saving
+
+### Editable Application Detail Panel
+- Complete rewrite of `application-detail.tsx` with 3 tabs: **Details | Activity | Admin**
+- **Full applications** now show ALL JSONB sections: primary guarantor, entity info, ownership structure, additional guarantors, background answers, financial statement, experience, SREO owned/sold, subject properties, scope of work, third-party contacts, documents, signatures
+- **Pre-qual** now shows entity info, assets, guarantors array, additional comments
+- **Quick apps** show all fields organized into sections
+- Every section is inline-editable via `EditableSection`/`EditableArraySection` with section-level Save/Cancel
+- **Activity tab** shows vertical timeline with user attribution, timestamps, and expandable old/new value diffs
+- **Admin tab** has status selector, admin notes, assigned to, decision, and score fields
+- Panel auto-refreshes after edits; list refreshes via `onAppUpdated` callback
+
+### Manual Application Creation
+- New `create-application-dialog.tsx` — 2-step modal: pick type (Quick App / Pre-Qual / Full App), then fill required fields
+- POST handlers added to quick-applications, preapproval, and full-applications list routes
+- "+ New Application" button added to Loans page header
+- After creation: switches to correct tab, refreshes list, opens new app detail panel
+
+### Bug Fixes
+- **OpenClaw health check** — fixed port from 18789 to 46180 (HTTP web UI, not non-HTTP gateway)
+- **Settings page** — now shows "Only Super Admins can manage team members" instead of silently showing "No users found" when auth fails
+
+### New Files
+- `src/lib/db/audit.ts`
+- `src/app/api/admin/activity-logs/route.ts`
+- `src/app/api/admin/quick-applications/[id]/route.ts`
+- `src/app/api/admin/full-applications/[id]/route.ts`
+- `src/app/api/admin/preapproval/route.ts`
+- `src/components/operations/editable-section.tsx`
+- `src/components/operations/create-application-dialog.tsx`
+- `src/components/ui/tabs.tsx`
+- `src/components/ui/dialog.tsx`
+
+### Decisions Made
+- Section-level saves (not whole-form) — faster, less error-prone, cleaner audit trail
+- SSN/EIN: show masked in view, blank input in edit, skip update if unchanged, encrypt new values
+- Agent names chosen to be distinct from Atlas agents (Atlas, Kit, Scout, Sage, Flash, Maven)
+- Inspire as orchestrator/"Chief of Staff" — visually elevated, commands all other agents
+
+---
+
 ## 2026-03-15 (Session 2) — Cron Jobs, Handoff Docs, Email Fixes
 
 **Built by:** Todd + Claude Code
