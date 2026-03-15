@@ -22,14 +22,14 @@ There is no test suite configured yet.
 **Unified Platform — Hostname Routing:**
 One codebase serves multiple subdomains via `src/middleware.ts`:
 - `borrow.usdvcapital.com` → borrower-facing pages (landing, /apply, /prequal, etc.)
-- `inspire.usdvcapital.com` → operations dashboard (/dashboard, /borrowers, /agents, etc.)
+- `inspire.usdvcapital.com` → operations dashboard (/dashboard, /loans, /agents, etc.)
 - `partner.usdvcapital.com` → partner portal (stub)
 - `localhost` → dev mode (all routes accessible)
 
 **Structure:**
 - `src/app/(public)/` — Borrower-facing pages (landing, /apply, /prequal, /application, /schedule-call, /my-applications)
 - `src/app/(operations)/` — Operations dashboard (layout with sidebar nav + auth guard)
-  - `/login`, `/dashboard`, `/borrowers`, `/partners`, `/investors`, `/agents`, `/pipeline`, `/settings`
+  - `/login`, `/dashboard`, `/loans`, `/partners`, `/investors`, `/agents`, `/pipeline`, `/settings`
 - `src/app/api/` — API routes
   - `/api/admin/*` — Admin auth, session, application management
   - `/api/v1/*` — Versioned API (agents/status, applications, partners)

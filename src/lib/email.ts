@@ -461,8 +461,10 @@ export async function sendQuickAppConfirmation(app: QuickAppEmailData) {
   try {
     const result = await resend.emails.send({
       from: `USDV Capital <${FROM_EMAIL}>`,
+      replyTo: "support@usdvcapital.com",
       to: app.email,
-      subject: "We Received Your Application - USDV Capital",
+      subject: `Application Received — ${loanTypeLabels[app.loanType] || app.loanType} in ${app.propertyState}`,
+      text: `Thanks, ${app.fullName.split(" ")[0]}!\n\nWe've received your application and our team is reviewing your deal now. You'll hear from us within 24 hours.\n\nLoan Type: ${loanTypeLabels[app.loanType] || app.loanType}\nProperty State: ${app.propertyState}\nProperty Value: ${app.propertyValue}\nFinancing Needed: ${app.financingNeeded}\n\nWant to speed things up? Complete our detailed pre-qualification:\nhttps://borrow.usdvcapital.com/prequal?prefill=${app.id}\n\nUSDV Capital | (833) 990-USDV`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -502,5 +504,68 @@ export async function sendQuickAppConfirmation(app: QuickAppEmailData) {
     console.log("Quick app confirmation email sent:", result.data?.id);
   } catch (error) {
     console.error("Failed to send quick app confirmation email:", error);
+  }
+}
+
+// ========================================
+// Borrower Magic Link Email
+// ========================================
+
+interface MagicLinkEmailData {
+  email: string;
+  token: string;
+  baseUrl: string;
+}
+
+export async function sendBorrowerMagicLink(data: MagicLinkEmailData) {
+  const sender = resendAllAccess || resend;
+  if (!sender) return;
+
+  const verifyUrl = `${data.baseUrl}/api/borrower/auth/verify?token=${data.token}`;
+
+  try {
+    const result = await sender.emails.send({
+      from: `USDV Capital <notifications@borrow.usdvcapital.com>`,
+      replyTo: "support@usdvcapital.com",
+      to: data.email,
+      subject: "Sign in to your USDV Capital applications",
+      text: `Sign in to USDV Capital\n\nClick the link below to securely access your applications:\n\n${verifyUrl}\n\nThis link expires in 15 minutes. If you didn't request this, you can safely ignore this email.\n\nUSDV Capital | (833) 990-USDV`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+        <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+            <tr><td align="center" style="padding: 40px 20px;">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+                <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+                  <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+                  <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+                </td></tr>
+                <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+                <tr><td style="padding: 40px;">
+                  <h2 style="margin: 0 0 16px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #000;">Sign In to Your Applications</h2>
+                  <p style="color: #333; font-size: 15px; line-height: 1.6; margin: 0 0 24px;">Click the button below to securely access your USDV Capital loan applications.</p>
+                  <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;">
+                    <tr><td style="border-radius: 6px; background-color: #0171E2;">
+                      <a href="${verifyUrl}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;">Sign In</a>
+                    </td></tr>
+                  </table>
+                  <p style="color: #888; font-size: 13px; line-height: 1.5; margin: 24px 0 0;">This link expires in 15 minutes. If you didn't request this, you can safely ignore this email.</p>
+                  <p style="color: #ccc; font-size: 11px; line-height: 1.5; margin: 16px 0 0; word-break: break-all;">${verifyUrl}</p>
+                </td></tr>
+                <tr><td style="padding: 24px 40px; background: #f8f9fa; text-align: center;">
+                  <p style="margin: 0; font-size: 13px; color: #888;">USDV Capital | (833) 990-USDV</p>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+      `,
+    });
+    console.log("Magic link email sent:", result.data?.id);
+  } catch (error) {
+    console.error("Failed to send magic link email:", error);
   }
 }

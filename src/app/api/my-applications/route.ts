@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { preapprovalApplications, fullApplications } from "@/lib/db/schema";
+import { quickApplications, preapprovalApplications, fullApplications } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 
 // GET /api/my-applications?email=xxx — lookup applications by email
@@ -15,6 +15,20 @@ export async function GET(request: NextRequest) {
     }
 
     const emailLower = email.toLowerCase();
+
+    // Search quick applications
+    const quickApps = await db
+      .select({
+        id: quickApplications.id,
+        fullName: quickApplications.fullName,
+        email: quickApplications.email,
+        status: quickApplications.status,
+        decision: quickApplications.decision,
+        loanType: quickApplications.loanType,
+        createdAt: quickApplications.createdAt,
+      })
+      .from(quickApplications)
+      .where(eq(sql`LOWER(${quickApplications.email})`, emailLower));
 
     // Search preapproval applications
     const preapprovals = await db
@@ -45,6 +59,21 @@ export async function GET(request: NextRequest) {
 
     const applications: any[] = [];
 
+    for (const app of quickApps) {
+      const nameParts = app.fullName?.split(" ") || [];
+      applications.push({
+        id: app.id,
+        firstName: nameParts[0] || null,
+        lastName: nameParts.slice(1).join(" ") || null,
+        email: app.email,
+        status: app.status,
+        decision: app.decision || null,
+        loanType: app.loanType,
+        type: "Quick Application",
+        createdAt: app.createdAt,
+      });
+    }
+
     for (const app of preapprovals) {
       const loanDetails = app.loanDetails as any;
       applications.push({
@@ -55,6 +84,7 @@ export async function GET(request: NextRequest) {
         status: app.status,
         decision: app.decision || null,
         loanType: loanDetails?.loanType || null,
+        type: "Pre-Qualification",
         createdAt: app.createdAt,
       });
     }
@@ -63,12 +93,13 @@ export async function GET(request: NextRequest) {
       const guarantor = app.primaryGuarantor as any;
       applications.push({
         id: app.id,
-        firstName: null,
-        lastName: null,
+        firstName: guarantor?.fullName?.split(" ")[0] || null,
+        lastName: guarantor?.fullName?.split(" ").slice(1).join(" ") || null,
         email: guarantor?.email,
         status: app.status,
         decision: null,
         loanType: app.loanType,
+        type: "Full Application",
         createdAt: app.createdAt,
       });
     }

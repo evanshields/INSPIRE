@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { preapprovalApplications } from "@/lib/db/schema";
+import { preapprovalApplications, quickApplications } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 const startSchema = z.object({
   firstName: z.string().min(1),
@@ -34,6 +35,15 @@ export async function POST(request: NextRequest) {
         utmCampaign: validated.utmCampaign,
       })
       .returning({ id: preapprovalApplications.id });
+
+    // Link back to quick app if prefilled
+    if (validated.quickAppId) {
+      await db
+        .update(quickApplications)
+        .set({ linkedPrequalId: inserted.id, updatedAt: new Date() })
+        .where(eq(quickApplications.id, validated.quickAppId))
+        .catch((err) => console.error("Failed to link quick app:", err));
+    }
 
     return NextResponse.json(
       { success: true, id: inserted.id, message: "Application started" },

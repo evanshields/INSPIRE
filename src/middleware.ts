@@ -15,12 +15,13 @@ const BORROW_API_PREFIXES = [
   "/api/preapproval",
   "/api/full-application",
   "/api/my-applications",
+  "/api/borrower",
 ];
 
 // --- Operations routes (inspire.usdvcapital.com) ---
 const OPERATIONS_PATHS = [
   "/dashboard",
-  "/borrowers",
+  "/loans",
   "/partners",
   "/investors",
   "/agents",
@@ -72,10 +73,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // /admin → /borrowers redirect (all platforms)
+  // /admin → /loans redirect (all platforms)
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/borrowers";
+    url.pathname = "/loans";
+    return NextResponse.redirect(url, 308);
+  }
+
+  // /borrowers → /loans redirect (old URL)
+  if (pathname === "/borrowers" || pathname.startsWith("/borrowers/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = pathname.replace(/^\/borrowers/, "/loans");
     return NextResponse.redirect(url, 308);
   }
 

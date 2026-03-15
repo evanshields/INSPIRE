@@ -30,6 +30,9 @@ export const quickApplications = pgTable(
     closingTimeline: text("closing_timeline").notNull(),
     entityName: text("entity_name"),
     propertyAddress: text("property_address"),
+    propertyAddress2: text("property_address_2"),
+    propertyCity: text("property_city"),
+    propertyZip: text("property_zip"),
     rehabBudget: text("rehab_budget"),
     monthlyRent: text("monthly_rent"),
     creditScoreRange: text("credit_score_range"),
@@ -223,6 +226,27 @@ export const adminSessions = pgTable("admin_sessions", {
 });
 
 // ========================================
+// BORROWER SESSIONS (Magic Link Auth)
+// ========================================
+export const borrowerSessions = pgTable(
+  "borrower_sessions",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    email: text("email").notNull(),
+    token: varchar("token").notNull().unique(),
+    isUsed: boolean("is_used").notNull().default(false),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [
+    index("idx_borrower_sessions_token").on(table.token),
+    index("idx_borrower_sessions_email").on(table.email),
+  ]
+);
+
+// ========================================
 // ACTIVITY LOGS (Audit Trail)
 // ========================================
 export const activityLogs = pgTable(
@@ -258,4 +282,5 @@ export type NewFullApplication = typeof fullApplications.$inferInsert;
 export type AdminUser = typeof adminUsers.$inferSelect;
 export type NewAdminUser = typeof adminUsers.$inferInsert;
 export type AdminSession = typeof adminSessions.$inferSelect;
+export type BorrowerSession = typeof borrowerSessions.$inferSelect;
 export type ActivityLog = typeof activityLogs.$inferSelect;

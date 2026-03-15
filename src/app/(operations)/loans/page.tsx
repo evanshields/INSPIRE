@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -32,10 +32,37 @@ import {
   Zap,
   ExternalLink,
   ClipboardList,
+  Loader2,
 } from "lucide-react";
 import { ApplicationDetail } from "@/components/operations/application-detail";
+import {
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  Legend,
+} from "recharts";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
+
+const CHART_COLORS = [
+  "#0171E2", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6",
+  "#EC4899", "#06B6D4", "#F97316",
+];
+
+function formatCurrency(n: number): string {
+  if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `$${(n / 1_000).toFixed(0)}K`;
+  return `$${n}`;
+}
 
 const statusColors: Record<string, string> = {
   draft: "bg-gray-100 text-gray-800",
@@ -79,9 +106,13 @@ const TIMELINE_LABELS: Record<string, string> = {
   exploring: "Just Exploring",
 };
 
-export default function BorrowersPage() {
-  const [activeTab, setActiveTab] = useState<"applications" | "quick_apps" | "full_apps">("applications");
+export default function LoansPage() {
+  const [activeTab, setActiveTab] = useState<"analytics" | "applications" | "quick_apps" | "full_apps">("analytics");
   const [selectedApp, setSelectedApp] = useState<any>(null);
+
+  // Analytics state
+  const [analyticsData, setAnalyticsData] = useState<any>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   // Pre-approval state
   const [applications, setApplications] = useState<any[]>([]);
@@ -98,6 +129,16 @@ export default function BorrowersPage() {
   const [fullApps, setFullApps] = useState<any[]>([]);
   const [fullAppsLoading, setFullAppsLoading] = useState(false);
   const [fullAppsSearch, setFullAppsSearch] = useState("");
+
+  const fetchAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      const res = await fetch("/api/admin/analytics", { credentials: "include" });
+      const json = await res.json();
+      setAnalyticsData(json);
+    } catch {}
+    setAnalyticsLoading(false);
+  }, []);
 
   const fetchApplications = useCallback(async () => {
     setIsLoading(true);
@@ -130,10 +171,11 @@ export default function BorrowersPage() {
   }, []);
 
   useEffect(() => {
-    if (activeTab === "applications") fetchApplications();
+    if (activeTab === "analytics") fetchAnalytics();
+    else if (activeTab === "applications") fetchApplications();
     else if (activeTab === "quick_apps") fetchQuickApps();
     else if (activeTab === "full_apps") fetchFullApps();
-  }, [activeTab, fetchApplications, fetchQuickApps, fetchFullApps]);
+  }, [activeTab, fetchAnalytics, fetchApplications, fetchQuickApps, fetchFullApps]);
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
@@ -196,13 +238,14 @@ export default function BorrowersPage() {
       )}
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Borrowers</h1>
-        <p className="text-muted-foreground text-sm">Manage borrower applications across all tiers</p>
+        <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
+        <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
       </div>
 
       {/* Tab Navigation */}
       <div className="flex gap-2 border-b border-border pb-2">
         {[
+          { key: "analytics", label: "Analytics", icon: TrendingUp },
           { key: "applications", label: "Pre-Approvals", icon: FileText },
           { key: "quick_apps", label: "Quick Apps", icon: Zap },
           { key: "full_apps", label: "Full Apps", icon: ClipboardList },
@@ -221,6 +264,19 @@ export default function BorrowersPage() {
           </button>
         ))}
       </div>
+
+      {/* ─── Analytics Tab ────────────────────────────────────────────── */}
+      {activeTab === "analytics" && (
+        <>
+          {analyticsLoading || !analyticsData ? (
+            <div className="flex items-center justify-center h-96">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : (
+            <AnalyticsView data={analyticsData} onRefresh={fetchAnalytics} />
+          )}
+        </>
+      )}
 
       {/* ─── Pre-Approvals Tab ──────────────────────────────────────────── */}
       {activeTab === "applications" && (
@@ -450,6 +506,262 @@ export default function BorrowersPage() {
           </Card>
         </>
       )}
+    </div>
+  );
+}
+
+// ─── Analytics View Component ────────────────────────────────────────────────
+
+function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }) {
+  const { kpis, distributions, trends, pipeline } = data;
+
+  return (
+    <div className="space-y-6">
+      {/* ─── Pipeline Funnel ─────────────────────────────────── */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Pipeline Funnel</CardTitle>
+            <Button variant="outline" size="sm" onClick={onRefresh}>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-4 gap-3">
+            {[
+              { label: "Quick Apps", value: pipeline.quickApps, color: "bg-blue-500", pct: null },
+              { label: "→ Pre-Qual", value: pipeline.linkedToPrequal, color: "bg-cyan-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.linkedToPrequal / pipeline.quickApps) * 100) : 0 },
+              { label: "Pre-Approved", value: pipeline.preApproved, color: "bg-green-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.preApproved / pipeline.quickApps) * 100) : 0 },
+              { label: "Full Apps", value: pipeline.fullApps, color: "bg-purple-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.fullApps / pipeline.quickApps) * 100) : 0 },
+            ].map((step, i) => (
+              <div key={i} className={`${step.color} rounded-lg p-4 text-white text-center`}>
+                <p className="text-2xl font-bold">{step.value}</p>
+                <p className="text-xs opacity-80 mt-1">{step.label}</p>
+                {step.pct !== null && (
+                  <p className="text-[10px] opacity-60 mt-1">{step.pct}% of quick apps</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ─── Applications Over Time + Loan Types ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Applications — Last 30 Days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={280}>
+              <AreaChart data={trends.dailyApplications}>
+                <defs>
+                  <linearGradient id="gradQA" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#0171E2" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#0171E2" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="gradPA" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#10B981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis
+                  dataKey="date"
+                  tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                  tickFormatter={(v) => new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                  interval={4}
+                />
+                <YAxis tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
+                  labelFormatter={(v) => new Date(v).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}
+                />
+                <Area type="monotone" dataKey="quickApps" name="Quick Apps" stroke="#0171E2" fill="url(#gradQA)" strokeWidth={2} />
+                <Area type="monotone" dataKey="preApprovals" name="Pre-Approvals" stroke="#10B981" fill="url(#gradPA)" strokeWidth={2} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Loan Types</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={220}>
+              <PieChart>
+                <Pie
+                  data={distributions.loanType}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={80}
+                  innerRadius={45}
+                  paddingAngle={3}
+                  strokeWidth={0}
+                >
+                  {distributions.loanType.map((_: any, i: number) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="space-y-1.5 mt-2">
+              {distributions.loanType.map((d: any, i: number) => (
+                <div key={d.name} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
+                    <span className="text-muted-foreground">{d.name}</span>
+                  </div>
+                  <span className="font-medium text-foreground">{d.value}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ─── Volume by Type + State Distribution ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Loan Volume by Type</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={distributions.volumeByType} layout="vertical">
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
+                <XAxis
+                  type="number"
+                  tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }}
+                  tickFormatter={(v) => formatCurrency(v)}
+                />
+                <YAxis
+                  type="category"
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
+                  width={100}
+                />
+                <Tooltip
+                  contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
+                  formatter={(v: any) => [formatCurrency(Number(v)), "Volume"]}
+                />
+                <Bar dataKey="value" radius={[0, 6, 6, 0]}>
+                  {distributions.volumeByType.map((_: any, i: number) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Geographic Distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={250}>
+              <BarChart data={distributions.state}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis
+                  dataKey="name"
+                  tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }}
+                />
+                <YAxis tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} allowDecimals={false} />
+                <Tooltip
+                  contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }}
+                />
+                <Bar dataKey="value" name="Applications" fill="#0171E2" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ─── Credit Score + Experience + Timeline ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Credit Score Distribution</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={distributions.creditScore}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis dataKey="name" tick={{ fontSize: 9, fill: "var(--color-muted-foreground)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }} />
+                <Bar dataKey="value" name="Borrowers" fill="#8B5CF6" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Borrower Experience</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={distributions.experience}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+                <XAxis dataKey="name" tick={{ fontSize: 9, fill: "var(--color-muted-foreground)" }} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--color-muted-foreground)" }} allowDecimals={false} />
+                <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }} />
+                <Bar dataKey="value" name="Borrowers" fill="#10B981" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Closing Timeline</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={200}>
+              <PieChart>
+                <Pie
+                  data={distributions.timeline}
+                  dataKey="value"
+                  nameKey="name"
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={70}
+                  innerRadius={35}
+                  paddingAngle={3}
+                  strokeWidth={0}
+                >
+                  {distributions.timeline.map((_: any, i: number) => (
+                    <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                  ))}
+                </Pie>
+                <Tooltip contentStyle={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, fontSize: 12 }} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="space-y-1 mt-1">
+              {distributions.timeline.map((d: any, i: number) => (
+                <div key={d.name} className="flex items-center justify-between text-xs">
+                  <div className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
+                    <span className="text-muted-foreground">{d.name}</span>
+                  </div>
+                  <span className="font-medium text-foreground">{d.value}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

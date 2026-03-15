@@ -7,6 +7,9 @@ import { eq } from "drizzle-orm";
 const quickAppOptionalSchema = z.object({
   entityName: z.string().optional(),
   propertyAddress: z.string().optional(),
+  propertyAddress2: z.string().optional(),
+  propertyCity: z.string().optional(),
+  propertyZip: z.string().optional(),
   rehabBudget: z.string().optional(),
   monthlyRent: z.string().optional(),
   creditScoreRange: z.string().optional(),
@@ -24,6 +27,9 @@ export async function POST(
     const updateData: Record<string, any> = { updatedAt: new Date() };
     if (validated.entityName !== undefined) updateData.entityName = validated.entityName;
     if (validated.propertyAddress !== undefined) updateData.propertyAddress = validated.propertyAddress;
+    if (validated.propertyAddress2 !== undefined) updateData.propertyAddress2 = validated.propertyAddress2;
+    if (validated.propertyCity !== undefined) updateData.propertyCity = validated.propertyCity;
+    if (validated.propertyZip !== undefined) updateData.propertyZip = validated.propertyZip;
     if (validated.rehabBudget !== undefined) updateData.rehabBudget = validated.rehabBudget;
     if (validated.monthlyRent !== undefined) updateData.monthlyRent = validated.monthlyRent;
     if (validated.creditScoreRange !== undefined) updateData.creditScoreRange = validated.creditScoreRange;

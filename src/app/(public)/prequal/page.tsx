@@ -246,6 +246,39 @@ export default function PrequalWizard() {
         if (qa.entityName) prefilled.entityName = qa.entityName;
         if (qa.monthlyRent) prefilled.monthlyRentalIncome = qa.monthlyRent;
 
+        // Map quick app experience to prequal format ("3-5" → "3-5 projects")
+        const expMap: Record<string, string> = {
+          "0": "0 projects",
+          "1-2": "1-2 projects",
+          "3-5": "3-5 projects",
+          "6-10": "6-10 projects",
+          "10+": "10+ projects",
+        };
+
+        // Map quick app credit score ranges to prequal format
+        const creditMap: Record<string, string> = {
+          "Below 620": "Below 620",
+          "620-659": "620-659",
+          "660-699": "660-699",
+          "700-719": "700-739",
+          "720-739": "700-739",
+          "740-759": "740-779",
+          "760-779": "740-779",
+          "780+": "780+",
+          "800+": "780+",
+        };
+
+        // Prefill guarantor fields from quick app
+        const guarantor: any = {
+          firstName: nameParts[0] || "",
+          lastName: nameParts.slice(1).join(" ") || "",
+          email: qa.email || "",
+          phone: qa.phone || "",
+          creditScoreRange: creditMap[qa.creditScoreRange] || "700-739",
+          experienceLevel: expMap[qa.experienceLevel] || "1-2 projects",
+        };
+        prefilled.guarantors = [guarantor];
+
         Object.entries(prefilled).forEach(([key, value]) => {
           if (value) form.setValue(key as any, value);
         });

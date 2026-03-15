@@ -162,15 +162,24 @@ export function ApplicationDetail({ app, onClose, onStatusChange }: {
                 ["Closing Timeline", TIMELINE_LABELS[app.closingTimeline] || app.closingTimeline],
               ])}
 
-              {renderSection("Additional Info", [
-                ["Experience Level", app.experienceLevel],
+              {renderSection("Borrower Profile", [
+                ["Experience Level", app.experienceLevel ? `${app.experienceLevel} deals` : null],
                 ["Credit Score Range", app.creditScoreRange],
+              ])}
+
+              {renderSection("Additional Details", [
+                ["Entity Name", app.entityName],
+                ["Property Address", [app.propertyAddress, app.propertyAddress2].filter(Boolean).join(", ") || null],
+                ["City / State / Zip", [app.propertyCity, app.propertyState, app.propertyZip].filter(Boolean).join(", ") || null],
+                ["Rehab/Construction Budget", app.rehabBudget],
+                ["Monthly Rental Income", app.monthlyRent],
                 ["Additional Notes", app.additionalNotes],
                 ["Referral Source", app.referralSource],
               ])}
 
-              {app.linkedPrequalId && renderSection("Linked Applications", [
+              {renderSection("Linked Applications", [
                 ["Pre-Qualification ID", app.linkedPrequalId],
+                ["Full Application ID", app.linkedFullAppId],
               ])}
             </>
           )}

@@ -21,9 +21,8 @@ import { ThemeSelector } from "@/components/theme-selector";
 
 const NAV_ITEMS = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/borrowers", icon: Users, label: "Borrowers" },
+  { href: "/loans", icon: Landmark, label: "Loans" },
   { href: "/partners", icon: Handshake, label: "Partners" },
-  { href: "/investors", icon: Landmark, label: "Investors" },
   { href: "/agents", icon: Bot, label: "Agents" },
   { href: "/pipeline", icon: GitBranch, label: "Pipeline" },
   { href: "/settings", icon: Settings, label: "Settings" },

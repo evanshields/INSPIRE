@@ -83,6 +83,9 @@ export default function QuickApply() {
   const [optionalData, setOptionalData] = useState({
     entityName: "",
     propertyAddress: "",
+    propertyAddress2: "",
+    propertyCity: "",
+    propertyZip: "",
     rehabBudget: "",
     monthlyRent: "",
     creditScoreRange: "",
@@ -141,6 +144,9 @@ export default function QuickApply() {
       const payload: Record<string, string> = {};
       if (optionalData.entityName) payload.entityName = optionalData.entityName;
       if (optionalData.propertyAddress) payload.propertyAddress = optionalData.propertyAddress;
+      if (optionalData.propertyAddress2) payload.propertyAddress2 = optionalData.propertyAddress2;
+      if (optionalData.propertyCity) payload.propertyCity = optionalData.propertyCity;
+      if (optionalData.propertyZip) payload.propertyZip = optionalData.propertyZip;
       if (optionalData.rehabBudget) payload.rehabBudget = optionalData.rehabBudget;
       if (optionalData.monthlyRent) payload.monthlyRent = optionalData.monthlyRent;
       if (optionalData.creditScoreRange) payload.creditScoreRange = optionalData.creditScoreRange;
@@ -290,6 +296,46 @@ export default function QuickApply() {
                   </span>
                 </div>
               </div>
+              {optionalSaved && (
+                <div className="mt-4 pt-4 border-t border-gray-200 space-y-3 text-sm">
+                  <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Additional Details</p>
+                  {optionalData.entityName && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Entity</span>
+                      <span className="text-gray-900 font-medium">{optionalData.entityName}</span>
+                    </div>
+                  )}
+                  {optionalData.propertyAddress && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Property Address</span>
+                      <span className="text-gray-900 font-medium text-right">
+                        {optionalData.propertyAddress}
+                        {optionalData.propertyAddress2 && `, ${optionalData.propertyAddress2}`}
+                        {optionalData.propertyCity && <br />}
+                        {[optionalData.propertyCity, formData.propertyState, optionalData.propertyZip].filter(Boolean).join(", ")}
+                      </span>
+                    </div>
+                  )}
+                  {optionalData.rehabBudget && optionalData.rehabBudget !== "$0" && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Rehab/Construction Budget</span>
+                      <span className="text-gray-900 font-medium">{optionalData.rehabBudget}</span>
+                    </div>
+                  )}
+                  {optionalData.monthlyRent && optionalData.monthlyRent !== "$0" && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Monthly Rental Income</span>
+                      <span className="text-gray-900 font-medium">{optionalData.monthlyRent}</span>
+                    </div>
+                  )}
+                  {optionalData.creditScoreRange && (
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">Credit Score Range</span>
+                      <span className="text-gray-900 font-medium">{optionalData.creditScoreRange}</span>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {!optionalSaved && (
@@ -316,12 +362,54 @@ export default function QuickApply() {
                       Property Address
                     </label>
                     <Input
-                      placeholder="123 Main St, City, State"
+                      placeholder="123 Main St"
                       value={optionalData.propertyAddress}
                       onChange={(e) =>
                         setOptionalData((p) => ({ ...p, propertyAddress: e.target.value }))
                       }
                     />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
+                      Address Line 2 <span className="text-gray-400 font-normal">(optional)</span>
+                    </label>
+                    <Input
+                      placeholder="Suite, Unit, Floor"
+                      value={optionalData.propertyAddress2}
+                      onChange={(e) =>
+                        setOptionalData((p) => ({ ...p, propertyAddress2: e.target.value }))
+                      }
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="col-span-1">
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">City</label>
+                      <Input
+                        placeholder="Miami"
+                        value={optionalData.propertyCity}
+                        onChange={(e) =>
+                          setOptionalData((p) => ({ ...p, propertyCity: e.target.value }))
+                        }
+                      />
+                    </div>
+                    <div className="col-span-1">
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">State</label>
+                      <Input
+                        value={formData.propertyState}
+                        disabled
+                        className="bg-gray-100"
+                      />
+                    </div>
+                    <div className="col-span-1">
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">Zip Code</label>
+                      <Input
+                        placeholder="33101"
+                        value={optionalData.propertyZip}
+                        onChange={(e) =>
+                          setOptionalData((p) => ({ ...p, propertyZip: e.target.value.replace(/\D/g, "").slice(0, 5) }))
+                        }
+                      />
+                    </div>
                   </div>
                   {showRehabBudget && (
                     <div>
