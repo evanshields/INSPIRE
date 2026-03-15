@@ -1,4 +1,4 @@
-# INSPIRE — Development Changelog
+# INSPIRE — Development Log
 
 Updates are listed newest-first. Each entry summarizes what changed, why, and any decisions made.
 

@@ -1,6 +1,6 @@
 # INSPIRE Platform — Engineering Handoff
 
-**Last Updated:** March 15, 2026 — [see CHANGELOG.md](CHANGELOG.md) for daily updates
+**Last Updated:** March 15, 2026 — [see DEVELOPMENT-LOG.md](DEVELOPMENT-LOG.md) for daily updates
 **Author:** Todd (with Claude Code)
 **For:** Evan
 
