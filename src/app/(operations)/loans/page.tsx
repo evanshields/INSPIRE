@@ -33,9 +33,11 @@ import {
   ExternalLink,
   ClipboardList,
   Loader2,
+  Maximize2,
+  Plus,
 } from "lucide-react";
+import Link from "next/link";
 import { ApplicationDetail } from "@/components/operations/application-detail";
-import { CreateApplicationDialog } from "@/components/operations/create-application-dialog";
 import {
   AreaChart,
   Area,
@@ -108,7 +110,7 @@ const TIMELINE_LABELS: Record<string, string> = {
 };
 
 export default function LoansPage() {
-  const [activeTab, setActiveTab] = useState<"analytics" | "applications" | "quick_apps" | "full_apps">("analytics");
+  const [activeTab, setActiveTab] = useState<"analytics" | "applications" | "pre_approved" | "quick_apps" | "full_apps">("analytics");
   const [selectedApp, setSelectedApp] = useState<any>(null);
 
   // Analytics state
@@ -174,6 +176,7 @@ export default function LoansPage() {
   useEffect(() => {
     if (activeTab === "analytics") fetchAnalytics();
     else if (activeTab === "applications") fetchApplications();
+    else if (activeTab === "pre_approved") fetchApplications();
     else if (activeTab === "quick_apps") fetchQuickApps();
     else if (activeTab === "full_apps") fetchFullApps();
   }, [activeTab, fetchAnalytics, fetchApplications, fetchQuickApps, fetchFullApps]);
@@ -236,7 +239,7 @@ export default function LoansPage() {
             setSelectedApp({ ...selectedApp, status });
           }}
           onAppUpdated={() => {
-            if (activeTab === "applications") fetchApplications();
+            if (activeTab === "applications" || activeTab === "pre_approved") fetchApplications();
             else if (activeTab === "quick_apps") fetchQuickApps();
             else if (activeTab === "full_apps") fetchFullApps();
           }}
@@ -248,27 +251,20 @@ export default function LoansPage() {
           <h1 className="text-2xl font-bold tracking-tight">Loans</h1>
           <p className="text-muted-foreground text-sm">Pipeline analytics and application management</p>
         </div>
-        <CreateApplicationDialog onCreated={(id, type) => {
-          // Refresh the relevant tab and open the new app
-          if (type === "quick") {
-            setActiveTab("quick_apps");
-            fetchQuickApps().then(() => setSelectedApp({ id, _type: "quick" }));
-          } else if (type === "prequal") {
-            setActiveTab("applications");
-            fetchApplications().then(() => setSelectedApp({ id, _type: "prequal" }));
-          } else if (type === "full") {
-            setActiveTab("full_apps");
-            fetchFullApps().then(() => setSelectedApp({ id, _type: "full" }));
-          }
-        }} />
+        <Link href="/loans/new">
+          <Button>
+            <Plus className="w-4 h-4 mr-1" /> New Application
+          </Button>
+        </Link>
       </div>
 
       {/* Tab Navigation */}
       <div className="flex gap-2 border-b border-border pb-2">
         {[
           { key: "analytics", label: "Analytics", icon: TrendingUp },
-          { key: "applications", label: "Pre-Approvals", icon: FileText },
           { key: "quick_apps", label: "Quick Apps", icon: Zap },
+          { key: "applications", label: "Pre-Qualifications", icon: FileText },
+          { key: "pre_approved", label: "Pre-Approved", icon: CheckCircle },
           { key: "full_apps", label: "Full Apps", icon: ClipboardList },
         ].map((tab) => (
           <button
@@ -312,7 +308,7 @@ export default function LoansPage() {
           <Card>
             <CardContent className="p-6">
               <div className="flex items-center justify-between gap-4 mb-4 flex-wrap">
-                <h2 className="text-lg font-semibold">Pre-Approval Applications</h2>
+                <h2 className="text-lg font-semibold">Pre-Qualification Applications</h2>
                 <div className="flex gap-2 flex-wrap">
                   <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
                     <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
@@ -372,9 +368,16 @@ export default function LoansPage() {
                           <TableCell className="text-sm">{app.score ?? "-"}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedApp(app)}>
-                              <Eye className="w-4 h-4 mr-1" /> View
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button variant="ghost" size="sm" onClick={() => setSelectedApp(app)}>
+                                <Eye className="w-4 h-4 mr-1" /> View
+                              </Button>
+                              <Link href={`/loans/${app.id}?type=prequal`}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <Maximize2 className="w-4 h-4" />
+                                </Button>
+                              </Link>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -440,9 +443,16 @@ export default function LoansPage() {
                           <TableCell className="text-sm">{TIMELINE_LABELS[app.closingTimeline] || app.closingTimeline}</TableCell>
                           <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
                           <TableCell>
-                            <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
-                              <Eye className="w-4 h-4 mr-1" /> View
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
+                                <Eye className="w-4 h-4 mr-1" /> View
+                              </Button>
+                              <Link href={`/loans/${app.id}?type=quick`}>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                  <Maximize2 className="w-4 h-4" />
+                                </Button>
+                              </Link>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -454,6 +464,68 @@ export default function LoansPage() {
           </Card>
         </>
       )}
+
+      {/* ─── Pre-Approved Tab ──────────────────────────────────────────── */}
+      {activeTab === "pre_approved" && (() => {
+        const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
+        return (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Pre-Approved</p><p className="text-3xl font-bold">{preApprovedApps.length}</p></div><CheckCircle className="h-8 w-8 text-green-500/50" /></div></CardContent></Card>
+              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">Avg Score</p><p className="text-3xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div><TrendingUp className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+              <Card><CardContent className="p-6"><div className="flex items-center justify-between"><div><p className="text-sm text-muted-foreground">→ Full App</p><p className="text-3xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div><ClipboardList className="h-8 w-8 text-muted-foreground/50" /></div></CardContent></Card>
+            </div>
+            <Card>
+              <CardContent className="p-6">
+                <h2 className="text-lg font-semibold mb-4">Pre-Approved Applications</h2>
+                {preApprovedApps.length === 0 ? (
+                  <div className="text-center py-12 text-muted-foreground">No pre-approved applications yet</div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>ID</TableHead>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Email</TableHead>
+                          <TableHead>Score</TableHead>
+                          <TableHead>Full App</TableHead>
+                          <TableHead>Date</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {preApprovedApps.map((app) => (
+                          <TableRow key={app.id}>
+                            <TableCell className="font-mono text-xs">{app.id}</TableCell>
+                            <TableCell className="font-medium">{`${app.firstName || ""} ${app.lastName || ""}`.trim() || "-"}</TableCell>
+                            <TableCell className="text-sm">{app.email || "-"}</TableCell>
+                            <TableCell className="text-sm font-bold text-green-600">{app.score ?? "-"}</TableCell>
+                            <TableCell className="text-xs">{app.linkedFullAppId || "—"}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedApp(app)}>
+                                  <Eye className="w-4 h-4 mr-1" /> View
+                                </Button>
+                                <Link href={`/loans/${app.id}?type=prequal`}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <Maximize2 className="w-4 h-4" />
+                                  </Button>
+                                </Link>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </>
+        );
+      })()}
 
       {/* ─── Full Apps Tab ──────────────────────────────────────────────── */}
       {activeTab === "full_apps" && (
@@ -512,9 +584,16 @@ export default function LoansPage() {
                             </TableCell>
                             <TableCell className="text-sm text-muted-foreground">{new Date(app.createdAt).toLocaleDateString()}</TableCell>
                             <TableCell>
-                              <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
-                                <Eye className="w-4 h-4 mr-1" /> View
-                              </Button>
+                              <div className="flex items-center gap-1">
+                                <Button variant="ghost" size="sm" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
+                                  <Eye className="w-4 h-4 mr-1" /> View
+                                </Button>
+                                <Link href={`/loans/${app.id}?type=full`}>
+                                  <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <Maximize2 className="w-4 h-4" />
+                                  </Button>
+                                </Link>
+                              </div>
                             </TableCell>
                           </TableRow>
                         );

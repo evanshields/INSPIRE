@@ -176,12 +176,7 @@ export function CreateApplicationDialog({ onCreated }: { onCreated: (id: string,
             <Field label="Email *" value={form.email} onChange={(v) => update("email", v)} type="email" />
             <Field label="Phone *" value={form.phone} onChange={(v) => update("phone", v)} />
             <SelectField label="Loan Type *" value={form.loanType} onChange={(v) => update("loanType", v)} options={LOAN_TYPES} />
-            <Field label="Property State *" value={form.propertyState} onChange={(v) => update("propertyState", v)} placeholder="e.g. FL" />
-            <Field label="Property Value *" value={form.propertyValue} onChange={(v) => update("propertyValue", v)} placeholder="$" />
-            <Field label="Financing Needed *" value={form.financingNeeded} onChange={(v) => update("financingNeeded", v)} placeholder="$" />
-            <SelectField label="Experience Level *" value={form.experienceLevel} onChange={(v) => update("experienceLevel", v)} options={EXPERIENCE_OPTIONS} />
-            <SelectField label="Closing Timeline *" value={form.closingTimeline} onChange={(v) => update("closingTimeline", v)} options={TIMELINE_OPTIONS} />
-            <Field label="Entity Name" value={form.entityName} onChange={(v) => update("entityName", v)} />
+            <Field label="Property State" value={form.propertyState} onChange={(v) => update("propertyState", v)} placeholder="e.g. FL" />
             {error && <p className="text-sm text-red-500">{error}</p>}
             <div className="flex gap-2 justify-end pt-2">
               <Button variant="outline" onClick={() => { setStep(1); setForm({}); }}>Back</Button>

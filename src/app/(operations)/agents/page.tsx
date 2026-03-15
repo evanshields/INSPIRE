@@ -42,6 +42,7 @@ interface InspireAgent {
   color: string;
   bgColor: string;
   borderColor: string;
+  model: string;
   summary: string;
   personality: string;
   soulFile: string;
@@ -54,6 +55,7 @@ const INSPIRE_CHIEF: InspireAgent = {
   id: "inspire",
   name: "Inspire",
   title: "Chief of AI Staff",
+  model: "gpt-5.4",
   phase: 0,
   icon: Crown,
   color: "text-yellow-400",
@@ -131,6 +133,7 @@ const INSPIRE_AGENTS: InspireAgent[] = [
     color: "text-emerald-400",
     bgColor: "bg-emerald-500/10",
     borderColor: "border-emerald-500/20",
+    model: "gpt-5.4",
     summary:
       "Instantly structures every deal. Calculates max loan amounts, LTV/LTC/LTARV ratios, borrower classification, and pricing — all before a human touches the file.",
     personality:
@@ -176,6 +179,7 @@ VOICE:
     color: "text-cyan-400",
     bgColor: "bg-cyan-500/10",
     borderColor: "border-cyan-500/20",
+    model: "gpt-5.4",
     summary:
       "Turns Gauge's numbers into borrower-ready quotes. Generates multiple scenarios, builds comparison tables, and produces term sheets ready for e-signature.",
     personality:
@@ -222,6 +226,7 @@ VOICE:
     color: "text-amber-400",
     bgColor: "bg-amber-500/10",
     borderColor: "border-amber-500/20",
+    model: "gpt-5.3-codex",
     summary:
       "The moment a term sheet is signed and deposit collected, Recon springs into action — ordering credit reports, appraisals, title, flood, and insurance. No human has to remember what to order or when.",
     personality:
@@ -269,6 +274,7 @@ VOICE:
     color: "text-violet-400",
     bgColor: "bg-violet-500/10",
     borderColor: "border-violet-500/20",
+    model: "gpt-5.3-codex",
     summary:
       "Every document that enters the system gets classified, renamed, and filed automatically. No more mystery PDFs or misnamed bank statements buried in email threads.",
     personality:
@@ -316,6 +322,7 @@ VOICE:
     color: "text-rose-400",
     bgColor: "bg-rose-500/10",
     borderColor: "border-rose-500/20",
+    model: "gpt-5.4",
     summary:
       "The heavyweight. Arbiter reads every document in the deal file, flags risks, identifies strengths, and generates a complete 6-page credit memo — ready for committee review.",
     personality:
@@ -366,6 +373,7 @@ VOICE:
     color: "text-blue-400",
     bgColor: "bg-blue-500/10",
     borderColor: "border-blue-500/20",
+    model: "gpt-5.3-codex-spark",
     summary:
       "Keeps every deal moving through the 8-stage pipeline. Tracks SLAs, flags bottlenecks, auto-generates stage tasks, and makes sure nothing falls through the cracks.",
     personality:
@@ -414,6 +422,7 @@ VOICE:
     color: "text-orange-400",
     bgColor: "bg-orange-500/10",
     borderColor: "border-orange-500/20",
+    model: "gpt-5.3-codex-spark",
     summary:
       "Every action taken on every deal is logged, every task is tracked, and nothing happens without an audit trail. Ledger is the system of record for operational accountability.",
     personality:
@@ -461,6 +470,7 @@ VOICE:
     color: "text-teal-400",
     bgColor: "bg-teal-500/10",
     borderColor: "border-teal-500/20",
+    model: "gpt-5.3-codex",
     summary:
       "Captures every inbound email, AI-summarizes it, matches it to the right deal, and routes it to the right person. No more important emails lost in personal inboxes.",
     personality:
@@ -534,9 +544,12 @@ function AgentModal({
                   </Badge>
                 </div>
                 <p className="text-sm text-muted-foreground">{agent.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {agent.phase === 0 ? "Orchestrator — Inspire Agentic LOS" : `Phase ${agent.phase} of Inspire Agentic LOS`}
-                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  <p className="text-[10px] font-mono text-primary/70 bg-primary/5 px-1.5 py-0.5 rounded">{agent.model}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {agent.phase === 0 ? "Orchestrator" : `Phase ${agent.phase}`}
+                  </p>
+                </div>
               </div>
             </div>
             <Button variant="ghost" size="icon" onClick={onClose} className="shrink-0">
@@ -792,6 +805,7 @@ export default function AgentsPage() {
                   <Badge variant="secondary" className="text-[10px]">Coming Soon</Badge>
                 </div>
                 <p className="text-sm text-muted-foreground font-medium">Chief of AI Staff</p>
+                <p className="text-[10px] font-mono text-primary/70 mt-1">{INSPIRE_CHIEF.model}</p>
                 <p className="text-xs text-muted-foreground mt-2 leading-relaxed line-clamp-2">
                   Orchestrates every agent in the LOS — routing deals, resolving conflicts,
                   enforcing SLAs, and ensuring no deal falls through the cracks.
@@ -844,6 +858,7 @@ export default function AgentsPage() {
                   <div className="mt-3">
                     <CardTitle className="text-base">{agent.name}</CardTitle>
                     <p className="text-xs text-muted-foreground mt-0.5">{agent.title}</p>
+                    <p className="text-[10px] font-mono text-primary/70 mt-1">{agent.model}</p>
                   </div>
                 </CardHeader>
                 <CardContent className="pt-0">

@@ -31,12 +31,16 @@ export function EditableSection({
   data,
   onSave,
   editable = true,
+  columns = 2,
+  showEmpty = false,
 }: {
   title: string;
   fields: FieldDef[];
   data: Record<string, any>;
   onSave: (updated: Record<string, any>) => Promise<void>;
   editable?: boolean;
+  columns?: 2 | 3;
+  showEmpty?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, any>>({});
@@ -69,15 +73,15 @@ export function EditableSection({
     setDraft((d) => ({ ...d, [key]: value }));
   };
 
-  // Filter out empty fields in view mode
-  const visibleFields = editing
+  // Filter out empty fields in view mode (unless showEmpty is true)
+  const visibleFields = editing || showEmpty
     ? fields
     : fields.filter((f) => {
         const v = data[f.key];
         return v !== null && v !== undefined && v !== "";
       });
 
-  if (visibleFields.length === 0 && !editing) return null;
+  if (visibleFields.length === 0 && !editing && !showEmpty) return null;
 
   return (
     <div>
@@ -100,9 +104,9 @@ export function EditableSection({
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 text-sm">
+      <div className={`grid gap-3 text-sm ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {visibleFields.map((f) => (
-          <div key={f.key} className={f.type === "textarea" ? "col-span-2" : ""}>
+          <div key={f.key} className={f.type === "textarea" ? (columns === 3 ? "col-span-3" : "col-span-2") : ""}>
             <p className="text-xs text-muted-foreground mb-1">{f.label}</p>
             {editing && f.type !== "readonly" ? (
               <FieldInput field={f} value={draft[f.key] ?? ""} onChange={(v) => updateField(f.key, v)} />
@@ -127,6 +131,8 @@ export function EditableArraySection({
   onSave,
   editable = true,
   itemLabel = "Item",
+  columns = 2,
+  showEmpty = false,
 }: {
   title: string;
   fields: FieldDef[];
@@ -134,6 +140,8 @@ export function EditableArraySection({
   onSave: (updated: any[]) => Promise<void>;
   editable?: boolean;
   itemLabel?: string;
+  columns?: 2 | 3;
+  showEmpty?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<any[]>([]);
@@ -172,7 +180,7 @@ export function EditableArraySection({
     setDraft(draft.map((item, idx) => (idx === i ? { ...item, [key]: value } : item)));
   };
 
-  if ((!items || items.length === 0) && !editing) return null;
+  if ((!items || items.length === 0) && !editing && !showEmpty) return null;
 
   return (
     <div>
@@ -206,7 +214,7 @@ export function EditableArraySection({
                 </Button>
               )}
             </div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className={`grid gap-2 text-sm ${columns === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
               {fields.map((f) => {
                 const val = item[f.key];
                 if (!editing && (val === null || val === undefined || val === "")) return null;

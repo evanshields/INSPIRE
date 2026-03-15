@@ -4,6 +4,98 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-15 (Session 4) — Full-Page LOS, Deal Sizing Engine, Application Funnel, Agent Model Config
+
+**Built by:** Todd + Claude Code
+
+### Deal Sizing Engine
+- Created `src/lib/deal-sizing.ts` — pure business logic module implementing USDV underwriting guidelines
+- Borrower classification (A+/A/B/C) based on credit score points + experience points
+- Leverage limit tables for Fix & Flip (purchase/refi/cashout), Bridge, Ground-Up, DSCR
+- Cumulative leverage reductions (HPA decline, ZHVI ratio, loan size, heavy rehab, multifamily)
+- Loan amount calculator: MIN(AsIs×LTV, Cost×LTC, ARV×LTARV) + rehab holdback
+- DSCR calculator with full PITIA breakdown and minimum ratio checks
+- DSCR leverage calculator with LTV adjustments (STR, Section 8, foreign national, etc.)
+- Eligibility checks for credit minimums, program limits, and leverage ceiling warnings
+
+### Full-Page Loan Detail View (`/loans/[id]`)
+- New route at `src/app/(operations)/loans/[id]/page.tsx` with 8-tab layout
+- **Overview**: Metric cards (Borrower Tier, Max Loan, LTV, LTC, LTARV, DSCR) + status/contact/timeline
+- **Borrower**: All guarantor, entity, ownership, background, financial statement fields (3-column layout)
+- **Property & Loan**: Address, deal economics, property questions, third-party contacts
+- **Deal Sizing**: Classification breakdown, leverage limits with progress bars, loan amount calculation with binding constraint highlighted, eligibility issues
+- **Scope of Work**: Budget and contractor info (Fix & Flip / Ground-Up only)
+- **Experience**: SREO owned/sold, project history
+- **Admin**: Status, decision, notes, signatures, linked applications (clickable)
+- **Activity**: Full audit timeline
+- All sections use `showEmpty` prop to display all fields even when empty (vs side panel which hides empties)
+
+### Guided Application Creation (`/loans/new`)
+- Full-page multi-step wizard replacing the cramped creation modal
+- **Quick App** (6 steps): Contact → Loan Type → Property → Deal Economics → Borrower Profile → Review
+- **Pre-Qualification** (7 steps): Contact → Loan Details → Property → Entity → Guarantor → Assets → Review
+- **Full Application** (9 steps): Loan Type → Guarantor → Entity → Property → Scope of Work → Background → Financials → Experience → Review
+- Button-grid selectors for loan type, experience, credit score with clear visual separation
+- Review step shows complete summary of all entered data grouped by section
+- Added Multifamily and Build-to-Rent (BTR) loan types to the selector
+- After creation, navigates directly to the full-page detail view
+
+### Application Promotion Flow
+- `POST /api/admin/promote/quick-to-prequal` — creates Pre-Qual prefilled from Quick App data, links both
+- `POST /api/admin/promote/prequal-to-full` — creates Full App prefilled from Pre-Qual data, links all three
+- **Promote buttons** in full-page detail header: "Promote to Pre-Qual" on Quick Apps, "Start Full Application" on Pre-Quals
+- Once promoted, buttons change to "View Pre-Qual" / "View Full App" (clickable navigation)
+- Full Apps show back-links to source Pre-Qual and Quick App
+- Linked Application IDs in Admin tab are now clickable links
+- Activity logs track every promotion with who/when
+
+### Loans Page Funnel Tabs
+- Reordered tabs to match funnel flow: Analytics → Quick Apps → Pre-Qualifications → Pre-Approved → Full Apps
+- Added **Pre-Approved** tab showing only `decision = "preliminarily_approved"` apps with score, conversion metrics
+- Renamed "Pre-Approvals" tab to "Pre-Qualifications"
+- Added expand (full-page) icon buttons to all table rows alongside existing "View" (side panel) button
+
+### Activity Log Improvements
+- Smart array diffs: guarantor changes show per-item field-level diffs instead of raw JSON
+- Overflow fix: diff values wrap properly instead of running off-screen
+- `formatFieldLabel()` for human-readable field names in diffs
+
+### Agent Model Configuration
+- Updated `openclaw.json` with all 9 INSPIRE agents (was 4 generic agents)
+- Model assignments: Inspire/Gauge/Mint/Arbiter → gpt-5.4, Recon/Vault/Dispatch → gpt-5.3-codex, Pulse/Ledger → gpt-5.3-codex-spark
+- Added gpt-5.3-codex-spark to available models in provider config
+- Fresh ChatGPT Pro OAuth tokens deployed and verified
+- All 9 agents tested and responding
+- Model labels shown on Dashboard agent card (role + model) and Agents page cards + detail modals
+- Dashboard agents now show roles instead of "coming soon"
+
+### Bug Fixes
+- Fixed "Invalid Date" on newly created applications (was passing stub object without `createdAt`)
+- Fixed Quick App creation "Network error" (`notNull` columns receiving `null` — changed to empty strings)
+- Fixed analytics charts showing label-less entries for empty closingTimeline/experienceLevel values
+- Fixed `EditableSection` hiding all empty fields on full-page view (added `showEmpty` prop)
+- Adjusted MetricsBar color thresholds: red at 100% of limit, amber at 90-99%, green under 90%
+
+### New Files
+- `src/lib/deal-sizing.ts` — Deal sizing engine
+- `src/app/(operations)/loans/[id]/page.tsx` — Full-page loan detail route
+- `src/app/(operations)/loans/new/page.tsx` — Guided application creation wizard
+- `src/components/operations/loan-detail-page.tsx` — Full-page detail component (8 tabs)
+- `src/components/operations/deal-sizing-card.tsx` — Deal sizing visualization (compact + expanded)
+- `src/components/operations/metrics-bar.tsx` — Reusable metric progress bar + metric card
+- `src/app/api/admin/deal-sizing/route.ts` — Deal sizing API endpoint
+- `src/app/api/admin/promote/quick-to-prequal/route.ts` — Promotion API
+- `src/app/api/admin/promote/prequal-to-full/route.ts` — Promotion API
+
+### Decisions Made
+- Deal sizing runs client-side for instant feedback; API endpoint exists for server-side/automation use
+- No database schema changes — JSONB columns handle all new fields, sizing computed on-the-fly
+- Side panel stays for quick glance; full-page view is the primary workspace
+- Creation dialog replaced with full-page wizard at `/loans/new` for guided data entry
+- Leverage bars show red at limit ceiling (100% of max) to clearly indicate maxed-out leverage
+
+---
+
 ## 2026-03-15 (Session 3) — Editable Applications, Audit Logging, Manual Creation, AI Agents Roster
 
 **Built by:** Todd + Claude Code

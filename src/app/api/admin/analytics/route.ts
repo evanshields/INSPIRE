@@ -127,6 +127,7 @@ export async function GET(request: NextRequest) {
   const experienceDistribution: Record<string, number> = {};
   const expLabels: Record<string, string> = { "0": "First-time", "1-2": "1-2 deals", "3-5": "3-5 deals", "6-10": "6-10 deals", "10+": "10+ deals" };
   quickApps.forEach(a => {
+    if (!a.experienceLevel) return;
     const label = expLabels[a.experienceLevel] || a.experienceLevel;
     experienceDistribution[label] = (experienceDistribution[label] || 0) + 1;
   });
@@ -135,6 +136,7 @@ export async function GET(request: NextRequest) {
   const timelineDistribution: Record<string, number> = {};
   const timeLabels: Record<string, string> = { asap: "ASAP", "30_days": "30 days", "60_days": "60 days", "90_plus": "90+ days", exploring: "Exploring" };
   quickApps.forEach(a => {
+    if (!a.closingTimeline) return;
     const label = timeLabels[a.closingTimeline] || a.closingTimeline;
     timelineDistribution[label] = (timelineDistribution[label] || 0) + 1;
   });

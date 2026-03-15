@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json();
 
-  const required = ["fullName", "email", "phone", "loanType", "propertyState", "propertyValue", "financingNeeded", "experienceLevel", "closingTimeline"];
+  const required = ["fullName", "email", "phone", "loanType"];
   for (const field of required) {
     if (!body[field]) {
       return NextResponse.json({ error: `${field} is required` }, { status: 400 });
@@ -46,11 +46,11 @@ export async function POST(request: NextRequest) {
       email: body.email,
       phone: body.phone,
       loanType: body.loanType,
-      propertyState: body.propertyState,
-      propertyValue: body.propertyValue,
-      financingNeeded: body.financingNeeded,
-      experienceLevel: body.experienceLevel,
-      closingTimeline: body.closingTimeline,
+      propertyState: body.propertyState || "",
+      propertyValue: body.propertyValue || "",
+      financingNeeded: body.financingNeeded || "",
+      experienceLevel: body.experienceLevel || "",
+      closingTimeline: body.closingTimeline || "",
       entityName: body.entityName || null,
       propertyAddress: body.propertyAddress || null,
       propertyCity: body.propertyCity || null,

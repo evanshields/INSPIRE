@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { X, Clock, User, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { X, Clock, User, Loader2, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EditableSection, EditableArraySection, FieldDef } from "./editable-section";
@@ -88,6 +89,7 @@ export function ApplicationDetail({
   onStatusChange: (id: string, status: string) => void;
   onAppUpdated?: () => void;
 }) {
+  const router = useRouter();
   const [app, setApp] = useState(initialApp);
   const [activityLogs, setActivityLogs] = useState<any[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
@@ -148,9 +150,22 @@ export function ApplicationDetail({
               {appType === "quick" ? "Quick Application" : appType === "full" ? "Full Application" : "Pre-Qualification"}
             </p>
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose}>
-            <X className="w-5 h-5" />
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground"
+              onClick={() => {
+                onClose();
+                router.push(`/loans/${app.id}?type=${appType}`);
+              }}
+            >
+              <Maximize2 className="w-4 h-4 mr-1" /> Full View
+            </Button>
+            <Button variant="ghost" size="icon" onClick={onClose}>
+              <X className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
 
         {/* Tabs */}
@@ -699,25 +714,120 @@ function DiffView({ previous, next }: { previous: any; next: any }) {
   if (allKeys.length === 0) return null;
 
   return (
-    <div className="mt-2 rounded border border-border bg-muted/30 p-2 text-xs space-y-1">
-      {allKeys.map((key) => (
-        <div key={key} className="flex items-start gap-1">
-          <span className="text-muted-foreground font-medium min-w-[80px]">{key}:</span>
-          {prev[key] !== undefined && (
-            <span className="text-red-400 line-through mr-1">{formatDiffVal(prev[key])}</span>
-          )}
-          {nxt[key] !== undefined && (
-            <span className="text-green-400">{formatDiffVal(nxt[key])}</span>
-          )}
-        </div>
-      ))}
+    <div className="mt-2 rounded border border-border bg-muted/30 p-2 text-xs space-y-2 overflow-hidden">
+      {allKeys.map((key) => {
+        const oldVal = prev[key];
+        const newVal = nxt[key];
+        const isArray = Array.isArray(oldVal) || Array.isArray(newVal);
+
+        if (isArray) {
+          return (
+            <ArrayDiffView
+              key={key}
+              fieldName={key}
+              oldItems={Array.isArray(oldVal) ? oldVal : []}
+              newItems={Array.isArray(newVal) ? newVal : []}
+            />
+          );
+        }
+
+        return (
+          <div key={key} className="flex flex-wrap items-start gap-1 min-w-0">
+            <span className="text-muted-foreground font-medium shrink-0">{formatFieldLabel(key)}:</span>
+            <div className="min-w-0 break-words">
+              {oldVal !== undefined && (
+                <span className="text-red-400 line-through mr-1">{formatDiffVal(oldVal)}</span>
+              )}
+              {newVal !== undefined && (
+                <span className="text-green-400">{formatDiffVal(newVal)}</span>
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
 
+function ArrayDiffView({ fieldName, oldItems, newItems }: { fieldName: string; oldItems: any[]; newItems: any[] }) {
+  // Find what changed per item by comparing arrays index-by-index
+  const maxLen = Math.max(oldItems.length, newItems.length);
+  const changes: { index: number; field: string; oldVal: any; newVal: any }[] = [];
+
+  for (let i = 0; i < maxLen; i++) {
+    const oldItem = oldItems[i] || {};
+    const newItem = newItems[i] || {};
+    const itemKeys = [...new Set([...Object.keys(oldItem), ...Object.keys(newItem)])];
+    for (const k of itemKeys) {
+      const ov = JSON.stringify(oldItem[k] ?? null);
+      const nv = JSON.stringify(newItem[k] ?? null);
+      if (ov !== nv) {
+        changes.push({ index: i, field: k, oldVal: oldItem[k], newVal: newItem[k] });
+      }
+    }
+  }
+
+  if (changes.length === 0) return null;
+
+  // Group by item index
+  const byIndex = changes.reduce<Record<number, typeof changes>>((acc, c) => {
+    (acc[c.index] = acc[c.index] || []).push(c);
+    return acc;
+  }, {});
+
+  const itemLabel = fieldName.replace(/s$/, ""); // "guarantors" → "guarantor"
+
+  return (
+    <div className="space-y-1">
+      <span className="text-muted-foreground font-medium">{formatFieldLabel(fieldName)}:</span>
+      {Object.entries(byIndex).map(([idx, itemChanges]) => {
+        const itemNum = Number(idx) + 1;
+        // Try to find a name for context
+        const newItem = newItems[Number(idx)];
+        const itemName = newItem?.fullName || newItem?.name || newItem?.firstName || "";
+        const label = itemName ? `${formatFieldLabel(itemLabel)} ${itemNum} (${itemName})` : `${formatFieldLabel(itemLabel)} ${itemNum}`;
+
+        return (
+          <div key={idx} className="ml-2 space-y-0.5">
+            <span className="text-muted-foreground text-[11px]">{label}</span>
+            {itemChanges.map((c) => (
+              <div key={c.field} className="flex flex-wrap items-start gap-1 ml-2 min-w-0">
+                <span className="text-muted-foreground shrink-0">{formatFieldLabel(c.field)}:</span>
+                <div className="min-w-0 break-words">
+                  {c.oldVal !== undefined && c.oldVal !== null && (
+                    <span className="text-red-400 line-through mr-1">{formatDiffVal(c.oldVal)}</span>
+                  )}
+                  {c.newVal !== undefined && c.newVal !== null && (
+                    <span className="text-green-400">{formatDiffVal(c.newVal)}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function formatFieldLabel(field: string): string {
+  return field
+    .replace(/([A-Z])/g, " $1")
+    .replace(/_/g, " ")
+    .trim()
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/^./, (c) => c.toLowerCase());
+}
+
 function formatDiffVal(v: any): string {
   if (v === null || v === undefined) return "null";
-  if (typeof v === "object") return JSON.stringify(v);
+  if (typeof v === "object" && !Array.isArray(v)) {
+    // Show object as "key: value" pairs
+    return Object.entries(v)
+      .map(([k, val]) => `${k}: ${val}`)
+      .join(", ");
+  }
+  if (Array.isArray(v)) return `${v.length} items`;
   return String(v);
 }
 
