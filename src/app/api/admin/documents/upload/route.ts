@@ -106,9 +106,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true, document: insertedRow });
   } catch (error) {
-    console.error("Error uploading document:", error);
+    const message = error instanceof Error ? error.message : "Unknown error";
+    console.error("Error uploading document:", message, error);
     return NextResponse.json(
-      { error: "Failed to upload document" },
+      { error: `Failed to upload document: ${message}` },
       { status: 500 }
     );
   }
