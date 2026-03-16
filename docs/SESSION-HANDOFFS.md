@@ -31,15 +31,21 @@ Full handoff summaries from each build session. Newest first. These are designed
 - Promote prequal→full links full app and advances to "Application" stage
 
 **Team Workflow & Infrastructure**
-- GitHub upgraded to Pro ($4/mo) for branch protection on private repo
+- GitHub org `USDVCapital-Dev` created (Team plan, 3 seats) — repo transferred from personal account
 - Branch protection on `main`: requires 1 PR approval, dismiss stale reviews, enforce_admins off
 - DNS cutover: inspire/borrow/upload.usdvcapital.com → Vercel (was Cloudflare Tunnel → VPS)
 - Cloudflare DNS records changed from CNAME→tunnel to A record 76.76.21.21 (Vercel)
 - Vercel env vars: added GOOGLE_SERVICE_ACCOUNT_KEY_JSON and GOOGLE_DRIVE_ROOT_FOLDER_ID
+- Vercel reconnected to `USDVCapital-Dev/Inspire` after repo transfer
 - Google Drive auth updated to support both file path (VPS) and inline JSON (Vercel)
 - Installed and authenticated `gh` CLI and `vercel` CLI on VPS2
-- Todd's first PR walkthrough: PR #2 created, reviewed, squash-merged
+- New SSH key (`~/.ssh/id_ed25519_user`) configured via `~/.ssh/config` for user-level GitHub access
+- Todd's first PR walkthrough: PRs #2-5 created, reviewed, squash-merged
 - Updated `/handoff` skill to use PR workflow instead of direct push to main
+- Roam ↔ GitHub integration connected (org connector + personal account linked)
+- Executive summary (`docs/EXECUTIVE-SUMMARY.md`) rewritten for Evan onboarding
+- `docs/SESSION-HANDOFFS.md` created for persistent handoff history
+- GitHub Pro refund ticket submitted (redundant after org Team plan)
 
 ### Key Technical Details
 - `deals` table uses denormalized display fields (borrowerName, loanAmount, etc.) for fast card rendering without joins
@@ -48,15 +54,19 @@ Full handoff summaries from each build session. Newest first. These are designed
 - Sync endpoint handles complex linking across 3 app tiers (quick→prequal→full) with deduplication
 - `google-drive.ts` now checks `GOOGLE_SERVICE_ACCOUNT_KEY_JSON` first, falls back to `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`
 - Branch protection `enforce_admins: false` lets Todd bypass in emergencies
+- Repo transferred from `USDVCapital/Inspire` to `USDVCapital-Dev/Inspire` — GitHub auto-redirects old URLs
+- VPS SSH key was registered as deploy key (only worked for old repo); new user-level key generated and configured in `~/.ssh/config`
 - Cloudflare Tunnel still running on VPS but no traffic routed to it (dormant fallback)
 - VPS2: 8GB RAM, 2 CPU — builds OOM if PM2 running simultaneously (no longer relevant since Vercel handles production builds)
 
 ### Current State
 - **Branch:** `main` (up to date with origin)
-- **Commits:** `afd1063` (pipeline+tasks), `fb4ba23` (Google Drive fix via PR #2), `7f42635` (dev log via PR #3)
-- **Build:** Vercel production deploy live and serving all 3 domains
+- **Repo:** `github.com/USDVCapital-Dev/Inspire` (Team plan org)
+- **All PRs merged:** #2 (Google Drive fix), #3 (dev log), #4 (session handoffs), #5 (executive summary)
+- **Build:** Vercel production deploy live on all 3 domains, connected to new org
 - **VPS PM2:** Still running on port 3001 but no traffic reaching it
 - **Vercel:** Auto-deploying from GitHub on merge to main
+- **Roam:** GitHub integration active (org + personal)
 
 ### What Might Come Next
 - **Quote Generation & Term Sheets (Phase 4)** — pricing engine from Section 11 of underwriting manual, rate lock workflow
@@ -65,7 +75,7 @@ Full handoff summaries from each build session. Newest first. These are designed
 - **Credit Memo Generation (Phase 7)** — underwriting summary document
 - **Pricing Engine (Phase 4)** — Section 11 rate tables, points, adjustments
 - **Stop VPS PM2** — once confident Vercel is stable, stop the PM2 process and optionally the Cloudflare Tunnel
-- **Todd teaching Evan the PR workflow** — Evan needs GitHub access review, may need his own VPS SSH or local dev setup
+- **Evan onboarding** — share executive summary link, walk through PR workflow, ensure he can clone from USDVCapital-Dev/Inspire
 
 ### Files Changed (Session 6)
 **New files (8):**
