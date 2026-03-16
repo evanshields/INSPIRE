@@ -93,7 +93,7 @@ Built across 6 sessions (March 13-16, 2026). ~10,000 lines of production code.
 | Hosting | **Vercel** (production) + VPS2 (dev/AI agents) | DNS cutover completed 2026-03-16 |
 | CI/CD | GitHub → Vercel auto-deploy | Preview URLs on every PR |
 | AI Agents | OpenClaw on VPS2 (port 18789) | 9 agents configured, GPT-5.x models |
-| Source Control | GitHub (USDVCapital/Inspire) | Branch protection on `main` |
+| Source Control | GitHub (USDVCapital-Dev/Inspire) | Branch protection on `main` |
 
 ---
 
@@ -177,7 +177,7 @@ All running on VPS2 via OpenClaw gateway at `localhost:18789`.
 
 | System | Location | Access |
 |--------|----------|--------|
-| **GitHub** | github.com/USDVCapital/Inspire | Todd (owner), Evan (collaborator) |
+| **GitHub** | github.com/USDVCapital-Dev/Inspire | Todd (owner), Evan (collaborator) |
 | **Vercel** | vercel.com → usdv-capital team | Todd + Evan |
 | **Supabase** | Supabase project (PostgreSQL) | Todd + Evan |
 | **VPS2** | Hostinger (187.124.155.175) | SSH via key |
