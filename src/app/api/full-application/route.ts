@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { fullApplications } from "@/lib/db/schema";
+import { logActivity } from "@/lib/db/audit";
 
 const createSchema = z.object({
   loanType: z.string().min(1),
@@ -26,6 +27,16 @@ export async function POST(request: NextRequest) {
         currentSection: 0,
       })
       .returning({ id: fullApplications.id });
+
+    // Log activity
+    logActivity({
+      applicationId: inserted.id,
+      activityType: "application_started",
+      description: `Full application started — ${validated.loanType}`,
+      newValue: { loanType: validated.loanType, linkedPrequalId: validated.linkedPrequalId, linkedQuickAppId: validated.linkedQuickAppId },
+      performedBy: "applicant",
+      performedByName: "Applicant",
+    }).catch(() => {});
 
     return NextResponse.json(
       { success: true, application: { id: inserted.id }, message: "Application created" },

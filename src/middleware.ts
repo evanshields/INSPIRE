@@ -31,7 +31,7 @@ const OPERATIONS_PATHS = [
   "/login",
 ];
 
-const OPERATIONS_API_PREFIXES = ["/api/admin", "/api/v1", "/api/cron"];
+const OPERATIONS_API_PREFIXES = ["/api/admin", "/api/v1", "/api/cron", "/api/upload"];
 
 // --- Always allowed (static assets, etc.) ---
 const ALWAYS_ALLOW_PREFIXES = ["/_next", "/assets", "/favicon.ico"];
@@ -42,12 +42,13 @@ function getHostname(request: NextRequest): string {
   return host.split(":")[0].toLowerCase();
 }
 
-type Platform = "borrow" | "operations" | "partner" | "dev";
+type Platform = "borrow" | "operations" | "partner" | "upload" | "dev";
 
 function getPlatform(hostname: string): Platform {
   if (hostname === "borrow.usdvcapital.com") return "borrow";
   if (hostname === "inspire.usdvcapital.com") return "operations";
   if (hostname === "partner.usdvcapital.com") return "partner";
+  if (hostname === "upload.usdvcapital.com") return "upload";
   return "dev"; // localhost, IP addresses, preview deployments
 }
 
@@ -90,6 +91,32 @@ export function middleware(request: NextRequest) {
   // Dev mode: allow everything
   if (platform === "dev") {
     return NextResponse.next();
+  }
+
+  // Upload portal: public document upload
+  if (platform === "upload") {
+    if (pathname.startsWith("/api/upload/")) {
+      return NextResponse.next();
+    }
+    if (pathname.startsWith("/upload/")) {
+      return NextResponse.next();
+    }
+    // Rewrite /<token> → /upload/<token> so upload.usdvcapital.com/<token> works
+    if (pathname !== "/" && !pathname.startsWith("/_next")) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/upload" + pathname;
+      return NextResponse.rewrite(url);
+    }
+    // Root shows a helpful message
+    return new NextResponse(
+      `<!DOCTYPE html>
+      <html><head><title>USDV Capital Upload</title>
+      <style>body{font-family:system-ui;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#0a0a0a;color:#e5e7eb}
+      .card{text-align:center;padding:3rem;border-radius:1rem;background:#111;border:1px solid #222}
+      h1{margin:0 0 0.5rem;font-size:1.5rem;color:white}p{margin:0;color:#9ca3af}</style></head>
+      <body><div class="card"><h1>USDV Capital</h1><p>Please use the upload link provided by your loan officer.</p></div></body></html>`,
+      { status: 200, headers: { "content-type": "text/html" } }
+    );
   }
 
   // Partner portal: stub

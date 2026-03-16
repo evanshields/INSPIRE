@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { preapprovalApplications, quickApplications } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logActivity } from "@/lib/db/audit";
 
 const startSchema = z.object({
   firstName: z.string().min(1),
@@ -35,6 +36,15 @@ export async function POST(request: NextRequest) {
         utmCampaign: validated.utmCampaign,
       })
       .returning({ id: preapprovalApplications.id });
+
+    // Log activity
+    logActivity({
+      applicationId: inserted.id,
+      activityType: "application_started",
+      description: `Pre-qualification application started by ${validated.firstName} ${validated.lastName}`,
+      performedBy: validated.email,
+      performedByName: `${validated.firstName} ${validated.lastName}`,
+    }).catch(() => {});
 
     // Link back to quick app if prefilled
     if (validated.quickAppId) {

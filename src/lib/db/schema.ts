@@ -293,6 +293,131 @@ export const cronJobRuns = pgTable(
   ]
 );
 
+// ─── Documents ────────────────────────────────────────────────────────────────
+
+export const documents = pgTable(
+  "documents",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'DOC-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    dealType: text("deal_type").notNull(), // quick | prequal | full
+    filename: text("filename").notNull(),
+    originalFilename: text("original_filename").notNull(),
+    fileUrl: text("file_url"),
+    driveFileId: text("drive_file_id"),
+    driveFolderId: text("drive_folder_id"),
+    fileSize: integer("file_size"),
+    mimeType: text("mime_type"),
+    uploadedBy: text("uploaded_by"),
+    uploadedByName: text("uploaded_by_name"),
+    uploadMethod: text("upload_method").notNull().default("admin"),
+    category: text("category"),
+    documentType: text("document_type"),
+    classificationConfidence: integer("classification_confidence"),
+    extractedData: jsonb("extracted_data"),
+    expirationDate: timestamp("expiration_date"),
+    version: integer("version").notNull().default(1),
+    isCurrentVersion: boolean("is_current_version").notNull().default(true),
+    status: text("status").notNull().default("pending"),
+    rejectionReason: text("rejection_reason"),
+    rejectionNotes: text("rejection_notes"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_documents_deal").on(table.dealId),
+    index("idx_documents_category").on(table.category),
+    index("idx_documents_status").on(table.status),
+    index("idx_documents_created").on(table.createdAt),
+  ]
+);
+
+export const uploadTokens = pgTable(
+  "upload_tokens",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()::text`),
+    dealId: varchar("deal_id").notNull(),
+    dealType: text("deal_type").notNull(),
+    token: varchar("token").notNull().unique(),
+    label: text("label"),
+    allowedCategories: jsonb("allowed_categories"),
+    createdBy: text("created_by").notNull(),
+    maxUploads: integer("max_uploads").default(50),
+    uploadCount: integer("upload_count").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    expiresAt: timestamp("expires_at").notNull(),
+  },
+  (table) => [
+    index("idx_upload_tokens_token").on(table.token),
+    index("idx_upload_tokens_deal").on(table.dealId),
+  ]
+);
+
+// ─── Checklist Items (Document Needs List) ───────────────────────────────────
+
+export const checklistItems = pgTable(
+  "checklist_items",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'CHK-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    dealType: text("deal_type").notNull(),
+    itemKey: text("item_key").notNull(),
+    label: text("label").notNull(),
+    source: text("source").notNull(), // 'borrower' | 'internal'
+    group: text("group_name").notNull(),
+    category: text("category"), // maps to documents.category
+    required: boolean("required").notNull().default(true),
+    status: text("status").notNull().default("missing"),
+    documentId: varchar("document_id"),
+    currencyDays: integer("currency_days"),
+    expiresAt: timestamp("expires_at"),
+    requestedAt: timestamp("requested_at"),
+    orderedAt: timestamp("ordered_at"),
+    receivedAt: timestamp("received_at"),
+    approvedAt: timestamp("approved_at"),
+    vendorName: text("vendor_name"),
+    vendorNotes: text("vendor_notes"),
+    notes: text("notes"),
+    conditional: text("conditional"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_checklist_deal").on(table.dealId),
+    index("idx_checklist_source").on(table.source),
+    index("idx_checklist_status").on(table.status),
+  ]
+);
+
+export const checklistRequests = pgTable(
+  "checklist_requests",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'REQ-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    recipientEmail: text("recipient_email").notNull(),
+    recipientName: text("recipient_name"),
+    itemIds: jsonb("item_ids").notNull(),
+    channel: text("channel").notNull().default("email"),
+    messageId: text("message_id"),
+    sentBy: text("sent_by"),
+    sentByName: text("sent_by_name"),
+    sentAt: timestamp("sent_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_checklist_requests_deal").on(table.dealId),
+  ]
+);
+
 // Type exports for use in API routes
 export type QuickApplication = typeof quickApplications.$inferSelect;
 export type NewQuickApplication = typeof quickApplications.$inferInsert;
@@ -308,3 +433,9 @@ export type AdminSession = typeof adminSessions.$inferSelect;
 export type BorrowerSession = typeof borrowerSessions.$inferSelect;
 export type ActivityLog = typeof activityLogs.$inferSelect;
 export type CronJobRun = typeof cronJobRuns.$inferSelect;
+export type Document = typeof documents.$inferSelect;
+export type NewDocument = typeof documents.$inferInsert;
+export type UploadToken = typeof uploadTokens.$inferSelect;
+export type ChecklistItem = typeof checklistItems.$inferSelect;
+export type NewChecklistItem = typeof checklistItems.$inferInsert;
+export type ChecklistRequest = typeof checklistRequests.$inferSelect;

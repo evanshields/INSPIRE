@@ -20,6 +20,13 @@ import {
   type FieldDef,
 } from "./editable-section";
 import { DealSizingCompact, DealSizingExpanded } from "./deal-sizing-card";
+import { DocumentUpload } from "./document-upload";
+import { DocumentList } from "./document-list";
+import { UploadTokenManager } from "./upload-token-manager";
+import { ChecklistSummaryBar } from "./checklist-summary-bar";
+import { BorrowerChecklistPanel } from "./borrower-checklist-panel";
+import { InternalChecklistPanel } from "./internal-checklist-panel";
+import { RequestDocumentsDialog } from "./request-documents-dialog";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -244,6 +251,7 @@ export function LoanDetailPage({
             <TabsTrigger value="borrower" className="flex-none">Borrower</TabsTrigger>
             <TabsTrigger value="property" className="flex-none">Property</TabsTrigger>
             <TabsTrigger value="sizing" className="flex-none">Sizing</TabsTrigger>
+            <TabsTrigger value="documents" className="flex-none">Documents</TabsTrigger>
             {(loanType === "fix_and_flip" || loanType === "ground_up") && (
               <TabsTrigger value="scope" className="flex-none">Scope</TabsTrigger>
             )}
@@ -380,6 +388,17 @@ export function LoanDetailPage({
         {/* ─── Deal Sizing Tab ─────────────────────────────────── */}
         <TabsContent value="sizing" className="mt-6">
           <DealSizingExpanded app={app} appType={appType} />
+        </TabsContent>
+
+        {/* ─── Documents Tab ───────────────────────────────────── */}
+        <TabsContent value="documents" className="mt-6 space-y-6">
+          <DocumentsTabContent
+            dealId={id}
+            dealType={appType}
+            loanType={loanType}
+            borrowerEmail={app.email || app.primaryGuarantor?.email || ""}
+            borrowerName={appName}
+          />
         </TabsContent>
 
         {/* ─── Scope of Work Tab ───────────────────────────────── */}
@@ -1255,6 +1274,137 @@ function PromoteButton({
   }
 
   return null;
+}
+
+// ─── Documents Tab Content ───────────────────────────────────────────────────
+
+function DocumentsTabContent({
+  dealId,
+  dealType,
+  loanType,
+  borrowerEmail,
+  borrowerName,
+}: {
+  dealId: string;
+  dealType: string;
+  loanType: string | null;
+  borrowerEmail: string;
+  borrowerName: string;
+}) {
+  const [items, setItems] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [showRequestDialog, setShowRequestDialog] = useState(false);
+
+  const fetchChecklist = useCallback(async () => {
+    try {
+      const params = new URLSearchParams({ dealId, dealType });
+      if (loanType) params.set("loanType", loanType);
+      const res = await fetch(`/api/admin/checklist?${params}`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setItems(data.items || []);
+        setSummary(data.summary || null);
+      }
+    } catch {}
+    setLoading(false);
+  }, [dealId, dealType, loanType]);
+
+  useEffect(() => {
+    fetchChecklist();
+  }, [fetchChecklist]);
+
+  const handleUpdateStatus = async (itemId: string, status: string) => {
+    try {
+      await fetch(`/api/admin/checklist/${itemId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status }),
+      });
+      fetchChecklist();
+    } catch {}
+  };
+
+  const handleOrder = async (itemId: string, vendorName: string, vendorNotes?: string) => {
+    try {
+      await fetch(`/api/admin/checklist/${itemId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "ordered", vendorName, vendorNotes }),
+      });
+      fetchChecklist();
+    } catch {}
+  };
+
+  const handleAddItem = async (label: string, source: "borrower" | "internal") => {
+    try {
+      await fetch("/api/admin/checklist/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ dealId, dealType, label, source }),
+      });
+      fetchChecklist();
+    } catch {}
+  };
+
+  const borrowerItems = items.filter((i) => i.source === "borrower");
+  const internalItems = items.filter((i) => i.source === "internal");
+  const missingBorrowerItems = borrowerItems.filter(
+    (i) => i.status === "missing" || i.status === "requested"
+  );
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <ChecklistSummaryBar
+        summary={summary}
+        onRequestDocuments={() => setShowRequestDialog(true)}
+      />
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <BorrowerChecklistPanel
+          items={borrowerItems}
+          onUpdateStatus={handleUpdateStatus}
+          onAddItem={(label) => handleAddItem(label, "borrower")}
+        />
+        <InternalChecklistPanel
+          items={internalItems}
+          onUpdateStatus={handleUpdateStatus}
+          onOrder={handleOrder}
+          onAddItem={(label) => handleAddItem(label, "internal")}
+        />
+      </div>
+
+      <DocumentUpload dealId={dealId} dealType={dealType} onUploaded={() => fetchChecklist()} />
+      <DocumentList dealId={dealId} />
+      <div className="border-t border-border pt-6">
+        <UploadTokenManager dealId={dealId} dealType={dealType} />
+      </div>
+
+      <RequestDocumentsDialog
+        dealId={dealId}
+        borrowerEmail={borrowerEmail}
+        borrowerName={borrowerName}
+        missingItems={missingBorrowerItems}
+        open={showRequestDialog}
+        onClose={() => setShowRequestDialog(false)}
+        onSent={() => {
+          setShowRequestDialog(false);
+          fetchChecklist();
+        }}
+      />
+    </div>
+  );
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────

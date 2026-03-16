@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { quickApplications } from "@/lib/db/schema";
 import { sendQuickAppConfirmation } from "@/lib/email";
+import { logActivity } from "@/lib/db/audit";
 
 const quickAppSubmitSchema = z.object({
   fullName: z.string().min(2, "Name is required"),
@@ -43,6 +44,16 @@ export async function POST(request: NextRequest) {
       .returning({ id: quickApplications.id });
 
     const id = inserted.id;
+
+    // Log activity
+    logActivity({
+      applicationId: id,
+      activityType: "application_submitted",
+      description: `Quick application submitted by ${validated.fullName}`,
+      newValue: { loanType: validated.loanType, propertyState: validated.propertyState, financingNeeded: validated.financingNeeded },
+      performedBy: validated.email,
+      performedByName: validated.fullName,
+    }).catch(() => {});
 
     // Send confirmation email (fire and forget)
     sendQuickAppConfirmation({

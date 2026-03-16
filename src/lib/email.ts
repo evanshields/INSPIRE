@@ -571,3 +571,91 @@ export async function sendBorrowerMagicLink(data: MagicLinkEmailData) {
     console.error("Failed to send magic link email:", error);
   }
 }
+
+// ─── Document Request Email ──────────────────────────────────────────────────
+
+interface DocumentRequestEmailData {
+  recipientEmail: string;
+  recipientName: string;
+  items: { label: string; required: boolean }[];
+  personalMessage?: string;
+  uploadUrl?: string;
+  senderName?: string;
+}
+
+export async function sendDocumentRequest(data: DocumentRequestEmailData) {
+  const sender = resendAllAccess || resend;
+  if (!sender) return null;
+
+  const itemsHtml = data.items
+    .map(
+      (item) =>
+        `<tr><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 14px;">${item.label}</td><td style="padding: 8px 12px; border-bottom: 1px solid #eee; font-size: 12px; color: ${item.required ? "#dc2626" : "#888"};">${item.required ? "Required" : "Optional"}</td></tr>`
+    )
+    .join("");
+
+  const uploadButton = data.uploadUrl
+    ? `<table role="presentation" cellspacing="0" cellpadding="0" style="margin: 24px auto;">
+        <tr><td style="border-radius: 6px; background-color: #0171E2;">
+          <a href="${data.uploadUrl}" target="_blank" style="display: inline-block; padding: 14px 32px; font-size: 16px; font-weight: 600; color: #ffffff; text-decoration: none; border-radius: 6px;">Upload Documents</a>
+        </td></tr>
+      </table>`
+    : "";
+
+  const messageBlock = data.personalMessage
+    ? `<div style="background: #f0f7ff; border-left: 3px solid #0171E2; padding: 12px 16px; margin: 16px 0; border-radius: 0 4px 4px 0;">
+        <p style="margin: 0; font-size: 13px; color: #333; font-style: italic;">"${data.personalMessage}"</p>
+        ${data.senderName ? `<p style="margin: 4px 0 0; font-size: 12px; color: #888;">— ${data.senderName}</p>` : ""}
+      </div>`
+    : "";
+
+  try {
+    const result = await sender.emails.send({
+      from: `USDV Capital <notifications@borrow.usdvcapital.com>`,
+      replyTo: "underwriting@usdvcapital.com",
+      to: data.recipientEmail,
+      subject: "Documents Needed — USDV Capital Loan Application",
+      text: `Hi ${data.recipientName},\n\nWe need the following documents to continue processing your loan:\n\n${data.items.map((i) => `- ${i.label}${i.required ? " (Required)" : ""}`).join("\n")}\n\n${data.personalMessage ? `Note from your loan officer: ${data.personalMessage}\n\n` : ""}${data.uploadUrl ? `Upload your documents here: ${data.uploadUrl}\n\n` : ""}Questions? Contact underwriting@usdvcapital.com or (888) 599-USDV`,
+      html: `
+        <!DOCTYPE html>
+        <html>
+        <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"></head>
+        <body style="margin: 0; padding: 0; background-color: #f4f4f5; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f4f4f5;">
+            <tr><td align="center" style="padding: 40px 20px;">
+              <table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.07);">
+                <tr><td style="background-color: #000000; padding: 32px 40px; text-align: center;">
+                  <img src="https://borrow.usdvcapital.com/assets/usdv-logo-white.png" alt="USDV Capital" style="height: 45px; width: auto; margin-bottom: 12px;" />
+                  <p style="margin: 0; font-size: 10px; color: #888888; letter-spacing: 3px; text-transform: uppercase;">INSTITUTIONAL QUALITY. INDIVIDUAL ACCESS.</p>
+                </td></tr>
+                <tr><td style="background-color: #0171E2; height: 4px;"></td></tr>
+                <tr><td style="padding: 40px;">
+                  <h2 style="margin: 0 0 16px; font-family: Georgia, 'Times New Roman', serif; font-size: 22px; color: #000;">Documents Needed</h2>
+                  <p style="color: #333; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">Hi ${data.recipientName},</p>
+                  <p style="color: #333; font-size: 15px; line-height: 1.6; margin: 0 0 20px;">We're making progress on your loan application and need the following documents to continue:</p>
+                  ${messageBlock}
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border: 1px solid #eee; border-radius: 4px; margin: 20px 0;">
+                    <tr style="background: #f8f9fa;"><th style="padding: 8px 12px; text-align: left; font-size: 12px; color: #666; font-weight: 600;">Document</th><th style="padding: 8px 12px; text-align: left; font-size: 12px; color: #666; font-weight: 600;">Status</th></tr>
+                    ${itemsHtml}
+                  </table>
+                  ${uploadButton}
+                  <p style="color: #888; font-size: 13px; line-height: 1.5; margin: 24px 0 0;">You can also reply to this email with documents attached, or email them to <a href="mailto:underwriting@usdvcapital.com" style="color: #0171E2;">underwriting@usdvcapital.com</a>.</p>
+                </td></tr>
+                <tr><td style="padding: 24px 40px; background: #f8f9fa; text-align: center;">
+                  <p style="margin: 0 0 4px 0; font-size: 13px; color: #888;"><a href="mailto:underwriting@usdvcapital.com" style="color: #0171E2; text-decoration: none;">underwriting@usdvcapital.com</a> | (888) 599-USDV</p>
+                  <p style="margin: 0; font-size: 12px; color: #aaa;"><a href="https://borrow.usdvcapital.com" style="color: #999; text-decoration: none;">borrow.usdvcapital.com</a></p>
+                </td></tr>
+              </table>
+            </td></tr>
+          </table>
+        </body>
+        </html>
+      `,
+    });
+    console.log("Document request email sent:", result.data?.id);
+    return result.data?.id || null;
+  } catch (error) {
+    console.error("Failed to send document request email:", error);
+    return null;
+  }
+}

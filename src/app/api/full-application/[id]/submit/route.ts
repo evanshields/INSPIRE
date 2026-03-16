@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { fullApplications } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { sendAdminNotification } from "@/lib/email";
+import { logActivity } from "@/lib/db/audit";
 
 // POST /api/full-application/:id/submit
 export async function POST(
@@ -46,8 +47,18 @@ export async function POST(
       })
       .where(eq(fullApplications.id, id));
 
-    // Send admin notification (non-blocking)
+    // Log activity
     const guarantor = application.primaryGuarantor as any;
+    logActivity({
+      applicationId: id,
+      activityType: "application_submitted",
+      description: `Full application submitted by ${guarantor?.fullName || "Applicant"} — ${application.loanType}`,
+      newValue: { loanType: application.loanType, certificationSigned: true, creditAuthSigned: true, signatureName: application.signatureName },
+      performedBy: guarantor?.email || "applicant",
+      performedByName: guarantor?.fullName || "Applicant",
+    }).catch(() => {});
+
+    // Send admin notification (non-blocking)
     const properties = application.properties as any[];
     const nameParts = (guarantor?.fullName || "").split(" ");
     sendAdminNotification({

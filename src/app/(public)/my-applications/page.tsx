@@ -329,12 +329,36 @@ function MyApplications() {
                               {new Date(app.createdAt).toLocaleDateString()}
                             </TableCell>
                             <TableCell>
-                              {app.id.startsWith("QA-") && (
+                              {app.type === "Quick Application" && (
                                 <Link
                                   href={`/prequal?prefill=${app.id}`}
                                   className="text-[#0171E2] hover:underline text-sm"
                                 >
                                   Continue to Pre-Qual
+                                </Link>
+                              )}
+                              {app.type === "Pre-Qualification" && app.decision === "preliminarily_approved" && (
+                                <Link
+                                  href={`/application?ref=${app.id}`}
+                                  className="text-[#0171E2] hover:underline text-sm"
+                                >
+                                  Continue to Full App
+                                </Link>
+                              )}
+                              {app.type === "Full Application" && app.status === "draft" && (
+                                <Link
+                                  href={`/application?ref=${app.id}`}
+                                  className="text-[#0171E2] hover:underline text-sm"
+                                >
+                                  Continue Application
+                                </Link>
+                              )}
+                              {app.type === "Full Application" && app.status !== "draft" && (
+                                <Link
+                                  href={`/application?ref=${app.id}`}
+                                  className="text-[#0171E2] hover:underline text-sm"
+                                >
+                                  View / Upload Docs
                                 </Link>
                               )}
                             </TableCell>

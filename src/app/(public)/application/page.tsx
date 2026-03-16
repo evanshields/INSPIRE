@@ -37,7 +37,11 @@ import {
   Briefcase,
   ClipboardList,
   Send,
+  Upload,
+  Loader2,
+  CheckCircle,
 } from "lucide-react";
+import { ACCEPTED_EXTENSIONS } from "@/lib/documents";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -98,8 +102,8 @@ function getSections(loanType: string | null): SectionDef[] {
 
   const closing: SectionDef[] = [
     { id: "contacts", title: "Third Party Contacts", icon: Phone },
-    { id: "documents", title: "Documents", icon: FileText },
     { id: "certification", title: "Certification & Submit", icon: Send },
+    { id: "documents", title: "Documents", icon: FileText },
   ];
 
   return [...shared, ...trackSections, ...closing];
@@ -194,15 +198,53 @@ function FullApplication() {
 
   const sections = getSections(loanType);
 
-  // Prefill from Quick App or Pre-Qual
+  // Resume draft full app or prefill from Quick App / Pre-Qual
   useEffect(() => {
     if (!prefillRef || applicationId) return;
+
+    // Resume existing draft full application
+    if (prefillRef.startsWith("USDV-FA-")) {
+      fetch(`/api/full-application/${encodeURIComponent(prefillRef)}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.application) {
+            const app = data.application;
+            setApplicationId(app.id);
+            if (app.loanType) setLoanType(app.loanType);
+            if (app.entityInfo) setEntityInfo(app.entityInfo);
+            if (app.ownershipStructure?.length) setOwnership(app.ownershipStructure);
+            if (app.primaryGuarantor) setPrimaryGuarantor(app.primaryGuarantor);
+            if (app.additionalGuarantors?.length) setAdditionalGuarantors(app.additionalGuarantors);
+            if (app.backgroundAnswers) setBackgroundAnswers(app.backgroundAnswers);
+            if (app.financialStatement) setFinancialStatement(app.financialStatement);
+            if (app.experience) setExperience(app.experience);
+            if (app.properties?.length) setProperties(app.properties);
+            if (app.scopeOfWork) setScopeOfWork(app.scopeOfWork);
+            if (app.thirdPartyContacts) setThirdPartyContacts(app.thirdPartyContacts);
+            if (app.documents) setDocuments(app.documents);
+            if (app.status !== "draft") {
+              setIsSubmitted(true);
+              // Navigate to Documents section for submitted apps
+              const secs = getSections(app.loanType);
+              const docsIdx = secs.findIndex(s => s.id === "documents");
+              if (docsIdx >= 0) setCurrentSection(docsIdx);
+            } else if (app.currentSection) {
+              setCurrentSection(app.currentSection);
+            }
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    // Prefill from Quick App or Pre-Qual
     fetch(`/api/full-application/prefill?ref=${encodeURIComponent(prefillRef)}`)
       .then((r) => r.json())
       .then((data) => {
         if (data.prefillData) {
           const d = data.prefillData;
           if (d.loanType) setLoanType(d.loanType);
+          if (d.transactionType) setTransactionType(d.transactionType);
           if (d.entityInfo) setEntityInfo(d.entityInfo);
           if (d.primaryGuarantor) setPrimaryGuarantor(d.primaryGuarantor);
           if (d.properties?.length) setProperties(d.properties);
@@ -311,8 +353,13 @@ function FullApplication() {
   };
 
   const goToSection = (idx: number) => {
+    // For submitted apps, only allow navigating to Documents section
+    if (isSubmitted) {
+      const targetSection = sections[idx];
+      if (targetSection?.id !== "documents") return;
+    }
     if (applicationId || idx === 0) {
-      saveProgress(gatherData());
+      if (!isSubmitted) saveProgress(gatherData());
       setCurrentSection(idx);
       window.scrollTo(0, 0);
     }
@@ -363,7 +410,8 @@ function FullApplication() {
 
   // ─── Submitted Success ─────────────────────────────────────────────────────
 
-  if (isSubmitted) {
+  // Show submitted confirmation only if user just submitted (not resuming from My Applications)
+  if (isSubmitted && !prefillRef?.startsWith("USDV-FA-")) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 flex items-center justify-center p-4">
         <Card className="max-w-lg w-full text-center">
@@ -423,8 +471,9 @@ function FullApplication() {
           <nav className="space-y-1">
             {sections.map((section, idx) => {
               const isActive = idx === currentSection;
-              const isAccessible = !!applicationId || idx === 0;
-              const isPast = idx < currentSection;
+              const isDocSection = section.id === "documents";
+              const isAccessible = isSubmitted ? isDocSection : (!!applicationId || idx === 0);
+              const isPast = idx < currentSection && !isSubmitted;
               return (
                 <button
                   key={section.id}
@@ -435,6 +484,8 @@ function FullApplication() {
                       ? "bg-[#0171E2] text-white font-medium"
                       : isPast
                       ? "text-green-700 bg-green-50"
+                      : isSubmitted && !isDocSection
+                      ? "text-gray-300 cursor-not-allowed"
                       : isAccessible
                       ? "text-gray-700 hover:bg-gray-100"
                       : "text-gray-400 cursor-not-allowed"
@@ -442,7 +493,7 @@ function FullApplication() {
                 >
                   <section.icon className="w-4 h-4 flex-shrink-0" />
                   <span className="truncate">{section.title}</span>
-                  {isPast && <Check className="w-3.5 h-3.5 ml-auto text-green-600" />}
+                  {(isPast || (isSubmitted && !isDocSection)) && <Check className="w-3.5 h-3.5 ml-auto text-green-600" />}
                 </button>
               );
             })}
@@ -457,18 +508,23 @@ function FullApplication() {
           {/* Mobile nav */}
           <div className="lg:hidden mb-4">
             <div className="flex items-center gap-2 text-sm text-gray-500 overflow-x-auto pb-2">
-              {sections.map((s, i) => (
-                <button
-                  key={s.id}
-                  onClick={() => (!!applicationId || i === 0) && goToSection(i)}
-                  className={`flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded text-xs ${
-                    i === currentSection ? "bg-[#0171E2] text-white" : i < currentSection ? "text-green-700" : "text-gray-400"
-                  }`}
-                >
-                  {i < currentSection ? <Check className="w-3 h-3" /> : null}
-                  {s.title}
-                </button>
-              ))}
+              {sections.map((s, i) => {
+                const isDocSection = s.id === "documents";
+                const canClick = isSubmitted ? isDocSection : (!!applicationId || i === 0);
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => canClick && goToSection(i)}
+                    disabled={!canClick}
+                    className={`flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded text-xs ${
+                      i === currentSection ? "bg-[#0171E2] text-white" : (isSubmitted && !isDocSection) ? "text-gray-300" : i < currentSection ? "text-green-700" : "text-gray-400"
+                    }`}
+                  >
+                    {(i < currentSection || (isSubmitted && !isDocSection)) ? <Check className="w-3 h-3" /> : null}
+                    {s.title}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -526,7 +582,7 @@ function FullApplication() {
                 <SectionContacts data={thirdPartyContacts} onChange={setThirdPartyContacts} />
               )}
               {currentSectionDef?.id === "documents" && (
-                <SectionDocuments data={documents} onChange={setDocuments} />
+                <SectionDocuments data={documents} onChange={setDocuments} applicationId={applicationId} />
               )}
               {currentSectionDef?.id === "certification" && (
                 <SectionCertification
@@ -548,7 +604,7 @@ function FullApplication() {
             </CardContent>
           </Card>
 
-          {currentSectionDef?.id !== "loan_type" && currentSectionDef?.id !== "certification" && (
+          {!isSubmitted && currentSectionDef?.id !== "loan_type" && currentSectionDef?.id !== "certification" && (
             <div className="flex justify-between mt-6 gap-4">
               <Button variant="outline" onClick={goBack}>
                 <ArrowLeft className="w-4 h-4 mr-2" /> Back
@@ -556,6 +612,13 @@ function FullApplication() {
               <Button onClick={goNext} className="bg-[#0171E2] hover:bg-[#0160c0]">
                 Save & Continue <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
+            </div>
+          )}
+          {isSubmitted && (
+            <div className="mt-6">
+              <Link href="/my-applications" className={cn(buttonVariants({ variant: "outline" }))}>
+                <ArrowLeft className="w-4 h-4 mr-2" /> Back to My Applications
+              </Link>
             </div>
           )}
         </main>
@@ -679,7 +742,28 @@ function SectionEntity({ data, onChange }: { data: any; onChange: (v: any) => vo
       </FieldRow>
       <FieldRow cols={1}>
         <FieldGroup label="Entity Address">
-          <Input value={data.address || ""} onChange={(e) => update("address", e.target.value)} placeholder="123 Main St, City, State ZIP" />
+          <Input value={data.address || ""} onChange={(e) => update("address", e.target.value)} placeholder="123 Main St" />
+        </FieldGroup>
+      </FieldRow>
+      <FieldRow cols={1}>
+        <FieldGroup label="Address Line 2">
+          <Input value={data.address2 || ""} onChange={(e) => update("address2", e.target.value)} placeholder="Suite, Floor, Unit (optional)" />
+        </FieldGroup>
+      </FieldRow>
+      <FieldRow cols={3}>
+        <FieldGroup label="City">
+          <Input value={data.city || ""} onChange={(e) => update("city", e.target.value)} />
+        </FieldGroup>
+        <FieldGroup label="State">
+          <Select value={data.addressState || ""} onValueChange={(v) => update("addressState", v)}>
+            <SelectTrigger><SelectValue placeholder="State" /></SelectTrigger>
+            <SelectContent>
+              {US_STATES_FULL.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </FieldGroup>
+        <FieldGroup label="ZIP">
+          <Input value={data.zip || ""} onChange={(e) => update("zip", e.target.value)} />
         </FieldGroup>
       </FieldRow>
       <FieldRow>
@@ -861,7 +945,28 @@ function SectionGuarantor({ primary, onChangePrimary, additional, onChangeAdditi
           </FieldRow>
           <FieldRow cols={1}>
             <FieldGroup label="Home Address">
-              <Input value={primary.address || ""} onChange={(e) => updatePrimary("address", e.target.value)} placeholder="123 Main St, City, State ZIP" />
+              <Input value={primary.address || ""} onChange={(e) => updatePrimary("address", e.target.value)} placeholder="123 Main St" />
+            </FieldGroup>
+          </FieldRow>
+          <FieldRow cols={1}>
+            <FieldGroup label="Address Line 2">
+              <Input value={primary.address2 || ""} onChange={(e) => updatePrimary("address2", e.target.value)} placeholder="Apt, Suite, Unit (optional)" />
+            </FieldGroup>
+          </FieldRow>
+          <FieldRow cols={3}>
+            <FieldGroup label="City">
+              <Input value={primary.city || ""} onChange={(e) => updatePrimary("city", e.target.value)} />
+            </FieldGroup>
+            <FieldGroup label="State">
+              <Select value={primary.state || ""} onValueChange={(v) => updatePrimary("state", v)}>
+                <SelectTrigger><SelectValue placeholder="State" /></SelectTrigger>
+                <SelectContent>
+                  {US_STATES_FULL.map((s) => <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FieldGroup>
+            <FieldGroup label="ZIP">
+              <Input value={primary.zip || ""} onChange={(e) => updatePrimary("zip", e.target.value)} />
             </FieldGroup>
           </FieldRow>
           <FieldRow>
@@ -1435,50 +1540,192 @@ function SectionContacts({ data, onChange }: { data: any; onChange: (v: any) => 
 
 // ─── Section: Documents ──────────────────────────────────────────────────────
 
-function SectionDocuments({ data, onChange }: { data: any; onChange: (v: any) => void }) {
-  const update = (k: string, v: any) => onChange({ ...data, [k]: v });
-  const docTypes = [
-    { key: "govId", label: "Government-Issued Photo ID", desc: "Driver's license or passport" },
-    { key: "entityDocs", label: "Entity Documents", desc: "Operating agreement, articles of organization" },
-    { key: "bankStatements", label: "Bank Statements", desc: "Last 2 months of business and personal bank statements" },
-    { key: "purchaseContract", label: "Purchase Contract", desc: "Fully executed purchase agreement (if applicable)" },
-    { key: "scopeOfWorkDoc", label: "Scope of Work / Budget", desc: "Detailed renovation or construction budget" },
-    { key: "insuranceQuote", label: "Insurance Quote", desc: "Property insurance quote or binder" },
-    { key: "appraisal", label: "Appraisal (if available)", desc: "Recent property appraisal" },
-    { key: "leases", label: "Leases (if rental)", desc: "Current executed leases for rental properties" },
-    { key: "constructionPlans", label: "Construction Plans (if ground-up)", desc: "Architectural plans and permits" },
-  ];
+function DocRowUpload({ docKey, label, desc, category, applicationId, data, update, serverDocs, onUploaded }: {
+  docKey: string;
+  label: string;
+  desc: string;
+  category: string;
+  applicationId: string | null;
+  data: any;
+  update: (k: string, v: any) => void;
+  serverDocs?: any[];
+  onUploaded?: () => void;
+}) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState("");
+  // Combine local uploads with server docs for this category
+  const localUploaded: string[] = data[`${docKey}_files`] || [];
+  const serverFilenames = (serverDocs || [])
+    .filter(d => d.category === category)
+    .map(d => d.originalFilename);
+  // Merge and deduplicate
+  const uploaded = [...new Set([...serverFilenames, ...localUploaded])];
+
+  const handleFile = async (file: File) => {
+    if (!applicationId) return;
+    setUploading(true);
+    setError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("category", category);
+      const res = await fetch(`/api/full-application/${applicationId}/upload`, { method: "POST", body: fd });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "Upload failed");
+      } else {
+        update(`${docKey}_files`, [...uploaded, file.name]);
+        update(docKey, "uploaded");
+        onUploaded?.();
+      }
+    } catch {
+      setError("Network error");
+    }
+    setUploading(false);
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="border rounded-md p-3 space-y-2">
+      <div className="flex items-start gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium">{label}</div>
+          <div className="text-xs text-muted-foreground">{desc}</div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {uploaded.length > 0 ? (
+            <span className="text-xs text-green-600 flex items-center gap-1">
+              <CheckCircle className="w-3.5 h-3.5" /> {uploaded.length} uploaded
+            </span>
+          ) : null}
+          <input ref={fileRef} type="file" className="hidden" accept={[...ACCEPTED_EXTENSIONS].join(",")}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); if (fileRef.current) fileRef.current.value = ""; }} />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={uploading || !applicationId}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 bg-white hover:bg-gray-50 transition-colors disabled:opacity-50"
+          >
+            {uploading ? <Loader2 className="w-3 h-3 animate-spin" /> : <Upload className="w-3 h-3" />}
+            {uploading ? "Uploading..." : "Upload"}
+          </button>
+        </div>
+      </div>
+      {uploaded.length > 0 && (
+        <div className="pl-0 space-y-1">
+          {uploaded.map((name, i) => (
+            <div key={i} className="flex items-center gap-2 text-xs text-green-700 bg-green-50 rounded px-2 py-1">
+              <FileText className="w-3 h-3 shrink-0" />
+              <span className="truncate">{name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {error && <p className="text-xs text-red-500">{error}</p>}
+    </div>
+  );
+}
+
+function SectionDocuments({ data, onChange, applicationId }: { data: any; onChange: (v: any) => void; applicationId: string | null }) {
+  const update = (k: string, v: any) => onChange({ ...data, [k]: v });
+  const [otherCategory, setOtherCategory] = useState("");
+  const [serverDocs, setServerDocs] = useState<any[]>([]);
+
+  // Fetch uploaded documents from server
+  useEffect(() => {
+    if (!applicationId) return;
+    fetch(`/api/full-application/${applicationId}/documents`)
+      .then(r => r.json())
+      .then(d => { if (d.documents) setServerDocs(d.documents); })
+      .catch(() => {});
+  }, [applicationId]);
+
+  // Refresh doc list after each upload
+  const refreshDocs = useCallback(() => {
+    if (!applicationId) return;
+    fetch(`/api/full-application/${applicationId}/documents`)
+      .then(r => r.json())
+      .then(d => { if (d.documents) setServerDocs(d.documents); })
+      .catch(() => {});
+  }, [applicationId]);
+
+  const docTypes = [
+    { key: "govId", label: "Government-Issued Photo ID", desc: "Driver's license or passport", category: "borrower_identity" },
+    { key: "entityDocs", label: "Entity Documents", desc: "Operating agreement, articles of organization", category: "borrower_entity" },
+    { key: "bankStatements", label: "Bank Statements", desc: "Last 2 months of business and personal bank statements", category: "borrower_financial" },
+    { key: "purchaseContract", label: "Purchase Contract", desc: "Fully executed purchase agreement (if applicable)", category: "property_acquisition" },
+    { key: "scopeOfWorkDoc", label: "Scope of Work / Budget", desc: "Detailed renovation or construction budget", category: "property_construction" },
+    { key: "insuranceQuote", label: "Insurance Quote", desc: "Property insurance quote or binder", category: "third_party_other" },
+    { key: "appraisal", label: "Appraisal (if available)", desc: "Recent property appraisal", category: "third_party_valuation" },
+    { key: "leases", label: "Leases (if rental)", desc: "Current executed leases for rental properties", category: "property_rental" },
+    { key: "constructionPlans", label: "Construction Plans (if ground-up)", desc: "Architectural plans and permits", category: "property_construction" },
+  ];
+
+  const otherCategories = [
+    { value: "borrower_financial", label: "Financial Document" },
+    { value: "borrower_entity", label: "Entity Document" },
+    { value: "property_acquisition", label: "Property / Acquisition" },
+    { value: "third_party_other", label: "Third Party Report" },
+    { value: "closing", label: "Closing Document" },
+  ];
+
+  return (
+    <div className="space-y-5">
       <p className="text-muted-foreground text-sm">
-        Mark documents you will provide. You can also email documents to{" "}
+        Upload each document using the button next to it. You can also email documents to{" "}
         <a href="mailto:underwriting@usdvcapital.com" className="text-[#0171E2] font-medium">underwriting@usdvcapital.com</a>{" "}
         after submission.
       </p>
-      <div className="space-y-3">
+
+      <div className="space-y-2">
         {docTypes.map((doc) => (
-          <div key={doc.key} className="flex items-start gap-4 p-3 border rounded-md">
-            <div className="flex-1">
-              <div className="text-sm font-medium">{doc.label}</div>
-              <div className="text-xs text-muted-foreground">{doc.desc}</div>
-            </div>
-            <div className="flex items-center gap-2">
-              {data[doc.key] ? (
-                <span className="text-xs text-green-600 flex items-center gap-1">
-                  <Check className="w-3 h-3" /> Noted
-                </span>
-              ) : null}
-              <Checkbox
-                checked={!!data[doc.key]}
-                onCheckedChange={(checked) => update(doc.key, checked ? "will_provide" : null)}
-              />
-            </div>
-          </div>
+          <DocRowUpload
+            key={doc.key}
+            docKey={doc.key}
+            label={doc.label}
+            desc={doc.desc}
+            category={doc.category}
+            applicationId={applicationId}
+            data={data}
+            update={update}
+            serverDocs={serverDocs}
+            onUploaded={refreshDocs}
+          />
         ))}
       </div>
+
+      {/* Other documents */}
+      <div className="border rounded-md p-3 space-y-3">
+        <div className="text-sm font-medium">Other Documents</div>
+        <div className="text-xs text-muted-foreground">Upload any additional documents not listed above.</div>
+        <div className="flex items-center gap-2 flex-wrap">
+          <Select value={otherCategory} onValueChange={(v) => v && setOtherCategory(v)}>
+            <SelectTrigger className="h-8 text-xs w-52">
+              <SelectValue placeholder="Select document type" />
+            </SelectTrigger>
+            <SelectContent>
+              {otherCategories.map((c) => (
+                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <DocRowUpload
+          docKey="otherDocs"
+          label={otherCategory ? otherCategories.find(c => c.value === otherCategory)?.label || "Other" : "Other"}
+          desc="Select a category above, then upload"
+          category={otherCategory || "borrower_financial"}
+          applicationId={applicationId}
+          data={data}
+          update={update}
+          serverDocs={serverDocs}
+          onUploaded={refreshDocs}
+        />
+      </div>
+
       <FieldRow cols={1}>
-        <FieldGroup label="Additional Documents or Notes">
-          <Textarea value={data.additionalNotes || ""} onChange={(e) => update("additionalNotes", e.target.value)} className="resize-none" placeholder="List any additional documents you plan to provide..." />
+        <FieldGroup label="Additional Notes">
+          <Textarea value={data.additionalNotes || ""} onChange={(e) => update("additionalNotes", e.target.value)} className="resize-none" placeholder="Any notes about the documents you're providing..." />
         </FieldGroup>
       </FieldRow>
     </div>

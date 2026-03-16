@@ -4,6 +4,7 @@ import { preapprovalApplications } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { scoreApplication } from "@/lib/scoring";
 import { sendAdminNotification, sendBorrowerConfirmation } from "@/lib/email";
+import { logActivity } from "@/lib/db/audit";
 
 export async function POST(
   request: NextRequest,
@@ -52,6 +53,16 @@ export async function POST(
       })
       .where(eq(preapprovalApplications.id, id))
       .returning();
+
+    // Log activity
+    logActivity({
+      applicationId: id,
+      activityType: "application_submitted",
+      description: `Pre-qualification submitted — Score: ${scoringResult.score}, Decision: ${scoringResult.decision}`,
+      newValue: { score: scoringResult.score, decision: scoringResult.decision, reasons: scoringResult.reasons },
+      performedBy: application.email || undefined,
+      performedByName: `${application.firstName || ""} ${application.lastName || ""}`.trim() || undefined,
+    }).catch(() => {});
 
     // Send notification emails (fire and forget)
     sendAdminNotification(updated as any).catch((err) =>

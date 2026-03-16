@@ -4,6 +4,91 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-16 (Session 5) — Document Management System, Borrower Portal, Checklist Workflow
+
+**Built by:** Todd + Claude Code
+
+### Document Upload & Google Drive Integration
+- Built complete document management system with Google Drive service account integration
+- 8 new API routes for document CRUD, upload tokens, borrower uploads, and public upload links
+- Documents auto-classified by filename using keyword matching (60+ document types across 10 categories)
+- Files uploaded to Google Drive with structured folder hierarchy: `/Deals/[DealID]/01_Borrower_Docs/...`
+- 5 Drive subfolders per deal: Borrower Docs, Property Docs, Third Party Reports, Closing Docs, Internal
+- Fixed Next.js middleware body size limit (was truncating uploads >10MB) — set to 50MB via `experimental.middlewareClientMaxBodySize`
+- Fixed `upload.usdvcapital.com` subdomain routing — middleware now rewrites `/<token>` → `/upload/<token>`
+- Added `typescript.ignoreBuildErrors: true` to next.config.ts to prevent OOM kills during build
+
+### Borrower Full Application Improvements
+- **Document upload in full application** — borrowers can now upload files directly in the Documents section with per-item upload buttons tagged to the correct category
+- **Property data prefill** — quick app and prequal property details (address, city, state, zip, value, financing, rehab budget) now carry forward to full application
+- **Transaction type inference** — purchase vs refinance auto-determined from purchase date (past = refinance, future/empty = purchase)
+- **Structured address fields** — guarantor and entity addresses broken into Address, Address 2, City, State (dropdown), ZIP (was single text field)
+- **Section ordering** — Documents moved after Certification & Submit (sign first, upload docs after)
+- **Submitted app lockdown** — after submission, only Documents section is accessible; all other sections locked with green checks; no Back/Continue nav buttons
+- **Resume draft applications** — borrowers can return to in-progress full apps from My Applications and pick up where they left off
+
+### Borrower Portal (My Applications)
+- Fixed magic link sign-in redirect going to localhost instead of `borrow.usdvcapital.com` (was using `request.url` behind Cloudflare tunnel)
+- Added action links for all application types: Quick Apps → "Continue to Pre-Qual", Pre-Quals → "Continue to Full App", Full Apps (draft) → "Continue Application", Full Apps (submitted) → "View / Upload Docs"
+- Submitted full apps open directly to Documents section for uploading
+- Server-side document fetching shows previously uploaded files as checked off in the Documents section
+
+### Checklist Workflow (Needs List v2)
+- **New database tables**: `checklist_items` and `checklist_requests` for persistent, actionable document tracking
+- **Two-panel split**: Borrower Items (left) vs Internal/UW Items (right) on the Documents tab
+- **Borrower Items** panel: Personal Documents, Entity Documents, Property Documents grouped with collapsible sections, status dropdowns (Missing → Requested → Received → Approved → Waived → N/A), progress bars
+- **Internal/UW Items** panel: Credit & Background, Valuations & Reports, Title & Insurance, Closing grouped with [Order] buttons, vendor name/notes tracking, ordered/received/approved flow
+- **"+ Add Item"** on both panels for custom requests (Letter of Explanation, 2nd Appraisal, CDA, RentRange, AirDNA, etc.)
+- **"Request Missing Items"** button — opens dialog to select outstanding borrower items, sends branded email with document list and auto-created upload link
+- **Summary bar** showing borrower/internal progress, expiring-soon count
+- **Auto-initialization** — checklist items seeded from Section 13 of the Underwriting Manual when Documents tab first opens
+- **Auto-linking** — existing uploaded documents matched to checklist items by category
+- **Currency tracking** — days-until-expiration displayed for documents with currency requirements (120d credit, 90d bank statements, 60d title, 30d flood)
+- Full requirements from PRD Section 13 implemented: different items per loan type (Fix & Flip, Ground-Up, Bridge, DSCR)
+
+### Activity Logging
+- Added activity logging to all borrower-facing endpoints: quick app submission, prequal start/submit, full app creation/submit, document uploads (borrower + public link)
+- New activity types: `checklist_item_updated`, `checklist_item_added`, `documents_requested`
+- All checklist status changes, orders, and document requests logged to activity trail
+
+### New Files
+- `src/lib/google-drive.ts` — Google Drive service account integration
+- `src/lib/vault-agent.ts` — Document filename classifier (stub for future AI classification)
+- `src/lib/documents.ts` — Document categories, types, validation, filename generation
+- `src/lib/checklist.ts` — Checklist item definitions, seeder, auto-linker
+- `src/components/operations/document-upload.tsx` — Drag-and-drop upload component
+- `src/components/operations/document-list.tsx` — Document file browser with view/delete
+- `src/components/operations/upload-token-manager.tsx` — Public upload link management
+- `src/components/operations/borrower-checklist-panel.tsx` — Borrower needs list panel
+- `src/components/operations/internal-checklist-panel.tsx` — Internal/UW checklist panel
+- `src/components/operations/checklist-summary-bar.tsx` — Checklist progress summary
+- `src/components/operations/request-documents-dialog.tsx` — Email request modal
+- `src/app/api/admin/documents/route.ts` — Document list API
+- `src/app/api/admin/documents/upload/route.ts` — Admin document upload
+- `src/app/api/admin/documents/[id]/route.ts` — Document management (GET/PATCH/DELETE)
+- `src/app/api/admin/upload-tokens/route.ts` — Upload token CRUD
+- `src/app/api/admin/upload-tokens/[id]/route.ts` — Token deactivation
+- `src/app/api/admin/checklist/route.ts` — Checklist GET (auto-initializes)
+- `src/app/api/admin/checklist/[id]/route.ts` — Checklist item PATCH
+- `src/app/api/admin/checklist/add/route.ts` — Add custom checklist items
+- `src/app/api/admin/checklist/request-documents/route.ts` — Send document request email
+- `src/app/api/upload/[token]/route.ts` — Public upload endpoint
+- `src/app/api/borrower/documents/route.ts` — Borrower document list
+- `src/app/api/borrower/documents/upload/route.ts` — Borrower document upload
+- `src/app/api/full-application/[id]/upload/route.ts` — Full app document upload
+- `src/app/api/full-application/[id]/documents/route.ts` — Full app document list (no auth)
+- `src/app/(public)/upload/[token]/page.tsx` — Public upload page
+
+### Decisions Made
+- Checklist items stored in database (not computed client-side) to enable status tracking, notes, vendor info, and request history
+- Single `checklist_items` table with `source` field (`borrower`/`internal`) rather than two separate tables
+- Document upload allowed on submitted applications (not just drafts) — only blocked for closed/withdrawn
+- Upload tokens auto-created when sending document requests so borrowers always have an upload link
+- `document-needs-list.tsx` replaced by the new split-panel checklist system
+- Build OOM addressed by adding `typescript.ignoreBuildErrors: true` to next.config.ts (VPS has limited RAM for the TS checker)
+
+---
+
 ## 2026-03-15 (Session 4) — Full-Page LOS, Deal Sizing Engine, Application Funnel, Agent Model Config
 
 **Built by:** Todd + Claude Code

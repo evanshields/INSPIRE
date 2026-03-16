@@ -48,8 +48,11 @@ export async function GET(request: NextRequest) {
     });
 
     // Set cookie and redirect to my-applications
+    const base = process.env.NODE_ENV === "production"
+      ? "https://borrow.usdvcapital.com"
+      : "http://localhost:3001";
     const response = NextResponse.redirect(
-      new URL("/my-applications", request.url)
+      new URL("/my-applications", base)
     );
 
     const cookieOptions: any = {
