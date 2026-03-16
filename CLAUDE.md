@@ -36,16 +36,18 @@ Each platform restricts paths to whitelisted routes; unauthorized paths redirect
 - `src/app/api/` — API routes
   - `/api/admin/*` — Admin auth, session, application management
   - `/api/v1/*` — Versioned API (agents/status, applications, partners)
+  - `/api/admin/pipeline/*` — Pipeline Kanban (deals grouped by stage, stage transitions, sync)
+  - `/api/admin/tasks/*` — Task CRUD per deal
   - `/api/quick-apply`, `/api/preapproval`, `/api/full-application` — Borrower APIs
 
 ### Shared Libraries (`src/lib/`)
 
-- `constants` — Lending states, loan ranges, enums
+- `constants` — Lending states, loan ranges, enums, pipeline stages, task categories
 - `scoring.ts` — `scoreApplication(data: ScoringInput): ScoringResult`. Input expects nested objects: `loanDetails`, `propertyInfo`, `assets`, `guarantors`. Result has `.score` (not `.totalScore`).
 - `email.ts` — Resend SDK. Requires `RESEND_API_KEY_BORROW` env var.
 - `encryption.ts` — SSN/EIN encryption at rest (required for PII).
 - `openclaw.ts` — Gateway integration at `http://localhost:18789`. Health check and agent status endpoints.
-- `db/schema.ts` — Drizzle schema (9 tables: quickApplications, preapprovalApplications, fullApplications, borrowerLeads, adminUsers, adminSessions, borrowerSessions, activityLogs, cronJobRuns)
+- `db/schema.ts` — Drizzle schema (15 tables: quickApplications, preapprovalApplications, fullApplications, borrowerLeads, adminUsers, adminSessions, borrowerSessions, activityLogs, cronJobRuns, documents, uploadTokens, checklistItems, checklistRequests, deals, tasks)
 - `db/index.ts` — postgres.js driver with `prepare: false` for Supabase transaction pooler
 - `db/admin-auth.ts` — `getAuthUser(request, allowedRoles?)` helper for API route auth
 

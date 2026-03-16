@@ -418,6 +418,75 @@ export const checklistRequests = pgTable(
   ]
 );
 
+// ─── Deals (Pipeline) ────────────────────────────────────────────────────────
+
+export const deals = pgTable(
+  "deals",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'DEAL-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    quickAppId: varchar("quick_app_id"),
+    prequalId: varchar("prequal_id"),
+    fullAppId: varchar("full_app_id"),
+    pipelineStage: text("pipeline_stage").notNull().default("prospect"),
+    stageEnteredAt: timestamp("stage_entered_at").notNull().defaultNow(),
+    stageHistory: jsonb("stage_history").default(sql`'[]'::jsonb`),
+    // Denormalized display fields (for fast card rendering)
+    borrowerName: text("borrower_name"),
+    borrowerEmail: text("borrower_email"),
+    loanType: text("loan_type"),
+    loanAmount: text("loan_amount"),
+    propertyAddress: text("property_address"),
+    propertyState: text("property_state"),
+    // Assignment & tracking
+    assignedTo: text("assigned_to"),
+    targetCloseDate: timestamp("target_close_date"),
+    priority: text("priority").notNull().default("normal"),
+    // Metadata
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_deals_stage").on(table.pipelineStage),
+    index("idx_deals_assigned").on(table.assignedTo),
+    index("idx_deals_quick_app").on(table.quickAppId),
+    index("idx_deals_prequal").on(table.prequalId),
+    index("idx_deals_full_app").on(table.fullAppId),
+    index("idx_deals_created").on(table.createdAt),
+  ]
+);
+
+// ─── Tasks ───────────────────────────────────────────────────────────────────
+
+export const tasks = pgTable(
+  "tasks",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'TASK-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    title: text("title").notNull(),
+    description: text("description"),
+    category: text("category").notNull().default("general"),
+    priority: text("priority").notNull().default("medium"),
+    status: text("status").notNull().default("open"),
+    dueDate: timestamp("due_date"),
+    assignedTo: text("assigned_to"),
+    assignedBy: text("assigned_by"),
+    completedAt: timestamp("completed_at"),
+    completedBy: text("completed_by"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_tasks_deal").on(table.dealId),
+    index("idx_tasks_assigned").on(table.assignedTo),
+    index("idx_tasks_status").on(table.status),
+    index("idx_tasks_due").on(table.dueDate),
+  ]
+);
+
 // Type exports for use in API routes
 export type QuickApplication = typeof quickApplications.$inferSelect;
 export type NewQuickApplication = typeof quickApplications.$inferInsert;
@@ -439,3 +508,7 @@ export type UploadToken = typeof uploadTokens.$inferSelect;
 export type ChecklistItem = typeof checklistItems.$inferSelect;
 export type NewChecklistItem = typeof checklistItems.$inferInsert;
 export type ChecklistRequest = typeof checklistRequests.$inferSelect;
+export type Deal = typeof deals.$inferSelect;
+export type NewDeal = typeof deals.$inferInsert;
+export type Task = typeof tasks.$inferSelect;
+export type NewTask = typeof tasks.$inferInsert;

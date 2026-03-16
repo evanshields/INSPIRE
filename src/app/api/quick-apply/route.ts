@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { quickApplications } from "@/lib/db/schema";
+import { quickApplications, deals } from "@/lib/db/schema";
 import { sendQuickAppConfirmation } from "@/lib/email";
 import { logActivity } from "@/lib/db/audit";
 
@@ -54,6 +54,26 @@ export async function POST(request: NextRequest) {
       performedBy: validated.email,
       performedByName: validated.fullName,
     }).catch(() => {});
+
+    // Create pipeline deal
+    const loanTypeLabels: Record<string, string> = {
+      fix_and_flip: "Fix & Flip",
+      bridge: "Bridge Loan",
+      ground_up: "Ground-Up Construction",
+      dscr_rental: "DSCR Rental",
+    };
+    db.insert(deals)
+      .values({
+        quickAppId: id,
+        pipelineStage: "prospect",
+        stageHistory: [{ stage: "prospect", enteredAt: new Date().toISOString() }],
+        borrowerName: validated.fullName,
+        borrowerEmail: validated.email,
+        loanType: loanTypeLabels[validated.loanType] || validated.loanType,
+        loanAmount: validated.financingNeeded,
+        propertyState: validated.propertyState,
+      })
+      .catch((err) => console.error("Failed to create pipeline deal:", err));
 
     // Send confirmation email (fire and forget)
     sendQuickAppConfirmation({

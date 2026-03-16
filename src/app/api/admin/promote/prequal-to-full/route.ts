@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { preapprovalApplications, fullApplications } from "@/lib/db/schema";
+import { preapprovalApplications, fullApplications, deals } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getAuthUser } from "@/lib/db/admin-auth";
 import { logActivity } from "@/lib/db/audit";
@@ -80,6 +80,17 @@ export async function POST(request: NextRequest) {
       performedBy: user.email,
       performedByName: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
     });
+
+    // Update pipeline deal — link full app + advance to application stage
+    db.update(deals)
+      .set({
+        fullAppId: newFullAppId,
+        pipelineStage: "application",
+        stageEnteredAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(deals.prequalId, prequalId))
+      .catch((err) => console.error("Failed to update pipeline deal:", err));
 
     return NextResponse.json({ success: true, id: newFullAppId });
   } catch (error) {

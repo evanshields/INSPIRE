@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { quickApplications, preapprovalApplications } from "@/lib/db/schema";
+import { quickApplications, preapprovalApplications, deals } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getAuthUser } from "@/lib/db/admin-auth";
 import { logActivity } from "@/lib/db/audit";
@@ -97,6 +97,15 @@ export async function POST(request: NextRequest) {
       performedBy: user.email,
       performedByName: [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
     });
+
+    // Update pipeline deal — link prequal
+    db.update(deals)
+      .set({
+        prequalId: newPrequalId,
+        updatedAt: new Date(),
+      })
+      .where(eq(deals.quickAppId, quickAppId))
+      .catch((err) => console.error("Failed to update pipeline deal:", err));
 
     return NextResponse.json({ success: true, id: newPrequalId });
   } catch (error) {

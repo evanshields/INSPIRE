@@ -4,6 +4,72 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-16 (Session 6) — Pipeline Kanban Board & Task Management
+
+**Built by:** Todd + Claude Code
+
+### Pipeline Kanban Board (Phase 8)
+- **Unified `deals` table** — new schema that links across all 3 application tiers (quick app, prequal, full app) into a single pipeline record
+- **8 pipeline stages**: Prospect → Application → Quote → Initial UW → Processing → Underwriting → Closing → Funded (+ Archived)
+- **Kanban board UI** at `/pipeline` — horizontal scrolling columns with deal cards, drag-and-drop between stages
+- **Deal cards** show: borrower name, property address, loan amount, loan type, days-in-stage badge, open task count, priority indicator, assignee avatar
+- **Health color coding** — green/yellow/red left border based on SLA (days in stage) and overdue tasks
+- **Stage validation** — forward moves allowed freely, backward moves require a reason (enforced via modal dialog)
+- **Archived section** — collapsible grid below the board for dead/declined/withdrawn deals
+- **Filter bar** — filter by loan type, assigned LO, and priority
+- **Column headers** — show deal count + total $ value per stage
+- **Sync button** — backfills existing applications into the deals table (one-time migration for existing data)
+
+### Task Management (Lightweight Phase 9)
+- **`tasks` table** — per-deal task tracking with title, description, category, priority, status, due date, assignee
+- **Task panel** — slide-out panel from any deal card showing open and completed tasks
+- **Quick-add form** — inline task creation with category, priority, and due date
+- **Task completion** — checkbox to complete, click to reopen completed tasks
+- **6 task categories**: Document Collection, Borrower Communication, Third Party Follow-up, Underwriting, Closing, General
+- **4 priority levels**: Low, Medium, High, Urgent (with color-coded indicators)
+- **Overdue detection** — tasks past due date highlighted in red with count shown on deal card
+
+### API Routes (5 new endpoints)
+- `GET /api/admin/pipeline` — fetch all deals with task counts, grouped by stage, with stage summaries
+- `POST /api/admin/pipeline/sync` — backfill deals from existing applications (handles linking across tiers)
+- `PATCH /api/admin/pipeline/[id]/stage` — stage transitions with validation, history tracking, and activity logging
+- `GET/POST/PATCH /api/admin/tasks` — task CRUD with priority-ordered queries
+- `GET /api/admin/tasks/[dealId]` — tasks for a specific deal
+
+### Auto-Wiring
+- Quick app submission now auto-creates a pipeline deal in "Prospect" stage
+- Promote quick→prequal links the prequal to the existing deal
+- Promote prequal→full links the full app and advances deal to "Application" stage
+- Stage history tracked as JSONB array with enter/exit timestamps and reasons
+
+### Technical Notes
+- Fixed deprecated `experimental.middlewareClientMaxBodySize` → `experimental.proxyClientMaxBodySize`
+- Added pipeline-related activity types to constants: `stage_changed`, `task_created`, `task_updated`
+- Build requires `NODE_OPTIONS="--max-old-space-size=2048"` and PM2 stopped to avoid OOM
+- Schema pushed via `drizzle-kit push`
+
+### Files Changed
+**New files (8):**
+- `src/app/api/admin/pipeline/route.ts` — pipeline GET
+- `src/app/api/admin/pipeline/sync/route.ts` — backfill sync
+- `src/app/api/admin/pipeline/[id]/stage/route.ts` — stage transitions
+- `src/app/api/admin/tasks/route.ts` — task CRUD
+- `src/app/api/admin/tasks/[dealId]/route.ts` — deal-specific tasks
+- `src/components/operations/pipeline-board.tsx` — Kanban board with drag-drop
+- `src/components/operations/pipeline-card.tsx` — deal card component
+- `src/components/operations/task-panel.tsx` — slide-out task management
+
+**Modified files (6):**
+- `src/lib/db/schema.ts` — added `deals` and `tasks` tables
+- `src/lib/constants.ts` — pipeline stages, task categories, activity types
+- `src/app/(operations)/pipeline/page.tsx` — replaced stub with full Kanban page
+- `src/app/api/quick-apply/route.ts` — auto-create deal on submission
+- `src/app/api/admin/promote/quick-to-prequal/route.ts` — link prequal to deal
+- `src/app/api/admin/promote/prequal-to-full/route.ts` — link full app + advance stage
+- `next.config.ts` — fixed deprecated config key
+
+---
+
 ## 2026-03-16 (Session 5) — Document Management System, Borrower Portal, Checklist Workflow
 
 **Built by:** Todd + Claude Code

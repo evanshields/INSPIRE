@@ -156,6 +156,15 @@ export const ACTIVITY_TYPES = [
   "field_edited",
   "section_updated",
   "email_sent",
+  "stage_changed",
+  "task_created",
+  "task_updated",
+  "promoted",
+  "checklist_status_changed",
+  "checklist_item_added",
+  "checklist_ordered",
+  "document_uploaded",
+  "document_request_sent",
 ] as const;
 
 // Quick app loan type display labels
@@ -198,6 +207,69 @@ export const STATE_NAMES: Record<string, string> = {
   TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
   WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
 };
+
+// Pipeline stages (Phase 8)
+export const PIPELINE_STAGES = [
+  "prospect",
+  "application",
+  "quote",
+  "initial_uw",
+  "processing",
+  "underwriting",
+  "closing",
+  "funded",
+  "archived",
+] as const;
+
+export const PIPELINE_STAGE_LABELS: Record<string, string> = {
+  prospect: "Prospect",
+  application: "Application",
+  quote: "Quote",
+  initial_uw: "Initial UW",
+  processing: "Processing",
+  underwriting: "Underwriting",
+  closing: "Closing",
+  funded: "Funded",
+  archived: "Archived",
+};
+
+export const PIPELINE_STAGE_CONFIG: Record<string, { label: string; color: string; bgColor: string; order: number }> = {
+  prospect: { label: "Prospect", color: "#6366f1", bgColor: "#eef2ff", order: 0 },
+  application: { label: "Application", color: "#8b5cf6", bgColor: "#f5f3ff", order: 1 },
+  quote: { label: "Quote", color: "#0ea5e9", bgColor: "#f0f9ff", order: 2 },
+  initial_uw: { label: "Initial UW", color: "#f59e0b", bgColor: "#fffbeb", order: 3 },
+  processing: { label: "Processing", color: "#f97316", bgColor: "#fff7ed", order: 4 },
+  underwriting: { label: "Underwriting", color: "#ec4899", bgColor: "#fdf2f8", order: 5 },
+  closing: { label: "Closing", color: "#14b8a6", bgColor: "#f0fdfa", order: 6 },
+  funded: { label: "Funded", color: "#22c55e", bgColor: "#f0fdf4", order: 7 },
+  archived: { label: "Archived", color: "#6b7280", bgColor: "#f9fafb", order: 8 },
+};
+
+// Deal priorities
+export const DEAL_PRIORITIES = ["normal", "high", "urgent"] as const;
+
+// Task categories
+export const TASK_CATEGORIES = [
+  "document_collection",
+  "borrower_communication",
+  "third_party_followup",
+  "underwriting",
+  "closing",
+  "general",
+] as const;
+
+export const TASK_CATEGORY_LABELS: Record<string, string> = {
+  document_collection: "Document Collection",
+  borrower_communication: "Borrower Communication",
+  third_party_followup: "Third Party Follow-up",
+  underwriting: "Underwriting",
+  closing: "Closing",
+  general: "General",
+};
+
+// Task priorities & statuses
+export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
+export const TASK_STATUSES = ["open", "in_progress", "complete", "cancelled"] as const;
 
 // Decision display config
 export const DECISION_CONFIG = {
