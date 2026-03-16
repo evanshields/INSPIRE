@@ -62,23 +62,32 @@ export function DocumentUpload({
     [dealId, dealType, category, uploadUrl, onUploaded]
   );
 
-  const handleDrop = useCallback(
-    (e: React.DragEvent) => {
-      e.preventDefault();
-      setDragging(false);
-      const file = e.dataTransfer.files[0];
-      if (file) handleUpload(file);
+  const handleMultipleUpload = useCallback(
+    async (files: File[]) => {
+      for (const file of files) {
+        await handleUpload(file);
+      }
     },
     [handleUpload]
   );
 
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      setDragging(false);
+      const files = Array.from(e.dataTransfer.files);
+      if (files.length > 0) handleMultipleUpload(files);
+    },
+    [handleMultipleUpload]
+  );
+
   const handleFileSelect = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) handleUpload(file);
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) handleMultipleUpload(files);
       if (fileInputRef.current) fileInputRef.current.value = "";
     },
-    [handleUpload]
+    [handleMultipleUpload]
   );
 
   return (
@@ -123,6 +132,7 @@ export function DocumentUpload({
           type="file"
           className="hidden"
           accept={[...ACCEPTED_EXTENSIONS].join(",")}
+          multiple
           onChange={handleFileSelect}
         />
         {uploading ? (
@@ -134,7 +144,7 @@ export function DocumentUpload({
           <div className="flex flex-col items-center gap-2">
             <Upload className="w-8 h-8 text-muted-foreground/50" />
             <p className="text-sm text-muted-foreground">
-              Drag & drop a file, or click to browse
+              Drag & drop files, or click to browse
             </p>
             <p className="text-[10px] text-muted-foreground/60">
               PDF, JPG, PNG, DOC, DOCX, XLS, XLSX — max 50MB
