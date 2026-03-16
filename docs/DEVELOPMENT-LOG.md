@@ -42,11 +42,29 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 - Promote prequal→full links the full app and advances deal to "Application" stage
 - Stage history tracked as JSONB array with enter/exit timestamps and reasons
 
+### Infrastructure — Team Workflow & Vercel Production Cutover
+- **GitHub Pro** — upgraded USDVCapital account to enable branch protection
+- **Branch protection on `main`** — requires 1 PR approval before merge, stale reviews dismissed, enforce_admins off (owner can bypass in emergencies)
+- **DNS cutover to Vercel** — `inspire.usdvcapital.com`, `borrow.usdvcapital.com`, `upload.usdvcapital.com` now served by Vercel (was Cloudflare Tunnel to VPS)
+- **Cloudflare DNS records** — changed from CNAME→tunnel to A record `76.76.21.21` (Vercel), DNS-only (no Cloudflare proxy)
+- **Vercel env vars** — added `GOOGLE_SERVICE_ACCOUNT_KEY_JSON` and `GOOGLE_DRIVE_ROOT_FOLDER_ID` for Google Drive on Vercel
+- **Google Drive credentials** — `src/lib/google-drive.ts` now supports both file path (VPS) and inline JSON (Vercel)
+- **CLI tooling on VPS** — installed and authenticated `gh` CLI and `vercel` CLI
+- **First PR workflow** — PR #2 created, reviewed, squash-merged (Google Drive Vercel fix)
+
+### Decisions Made
+- **Vercel is now production** — VPS2 remains for Claude Code dev sessions and OpenClaw AI agents only
+- **Squash and merge** as the default PR merge strategy — one clean commit per PR on `main`
+- **No VPS builds for production** — Vercel handles builds (no more OOM issues on 8GB VPS)
+- **Branch protection with bypass** — enforce_admins off so Todd can emergency-merge without a reviewer, but day-to-day all changes go through PRs
+- **Cloudflare Tunnel left running** — dormant fallback, no traffic routed to it
+
 ### Technical Notes
 - Fixed deprecated `experimental.middlewareClientMaxBodySize` → `experimental.proxyClientMaxBodySize`
 - Added pipeline-related activity types to constants: `stage_changed`, `task_created`, `task_updated`
-- Build requires `NODE_OPTIONS="--max-old-space-size=2048"` and PM2 stopped to avoid OOM
+- VPS build requires `NODE_OPTIONS="--max-old-space-size=2048"` and PM2 stopped to avoid OOM (no longer relevant for production)
 - Schema pushed via `drizzle-kit push`
+- Vercel auto-deploys on merge to `main` — preview deploys on every PR branch
 
 ### Files Changed
 **New files (8):**
@@ -59,14 +77,16 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 - `src/components/operations/pipeline-card.tsx` — deal card component
 - `src/components/operations/task-panel.tsx` — slide-out task management
 
-**Modified files (6):**
+**Modified files (7):**
 - `src/lib/db/schema.ts` — added `deals` and `tasks` tables
 - `src/lib/constants.ts` — pipeline stages, task categories, activity types
 - `src/app/(operations)/pipeline/page.tsx` — replaced stub with full Kanban page
 - `src/app/api/quick-apply/route.ts` — auto-create deal on submission
 - `src/app/api/admin/promote/quick-to-prequal/route.ts` — link prequal to deal
 - `src/app/api/admin/promote/prequal-to-full/route.ts` — link full app + advance stage
+- `src/lib/google-drive.ts` — support inline JSON credentials for Vercel
 - `next.config.ts` — fixed deprecated config key
+- `CLAUDE.md` — updated schema table count and API route docs
 
 ---
 
