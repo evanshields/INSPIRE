@@ -12,15 +12,23 @@ let driveClient: drive_v3.Drive | null = null;
 export function getGoogleDriveClient(): drive_v3.Drive {
   if (driveClient) return driveClient;
 
+  // Support both file path (VPS) and inline JSON (Vercel)
   const keyFilePath = process.env.GOOGLE_SERVICE_ACCOUNT_KEY_FILE;
-  if (!keyFilePath) {
-    throw new Error("GOOGLE_SERVICE_ACCOUNT_KEY_FILE environment variable is not set");
+  const keyJson = process.env.GOOGLE_SERVICE_ACCOUNT_KEY_JSON;
+
+  if (!keyFilePath && !keyJson) {
+    throw new Error("GOOGLE_SERVICE_ACCOUNT_KEY_FILE or GOOGLE_SERVICE_ACCOUNT_KEY_JSON environment variable is required");
   }
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: keyFilePath,
-    scopes: ["https://www.googleapis.com/auth/drive"],
-  });
+  const auth = keyJson
+    ? new google.auth.GoogleAuth({
+        credentials: JSON.parse(keyJson),
+        scopes: ["https://www.googleapis.com/auth/drive"],
+      })
+    : new google.auth.GoogleAuth({
+        keyFile: keyFilePath!,
+        scopes: ["https://www.googleapis.com/auth/drive"],
+      });
 
   driveClient = google.drive({ version: "v3", auth });
   return driveClient;
