@@ -304,19 +304,23 @@ export default function LoansPage() {
       {/* ─── Pre-Quals Tab ──────────────────────────────────────────── */}
       {activeTab === "applications" && (
         <>
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+          <div className="flex gap-2">
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Total</p><p className="text-xl font-bold">{applications.length}</p></div>
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Submitted</p><p className="text-xl font-bold">{submitted}</p></div>
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Approved</p><p className="text-xl font-bold">{approved}</p></div>
-            <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Review</p><p className="text-xl font-bold">{needsReview}</p></div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <h2 className="text-sm font-semibold">Pre-Qualification Applications</h2>
-              <div className="flex gap-2 items-center">
+            <div className="space-y-2 mb-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-semibold">Pre-Qualification Applications</h2>
+                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={fetchApplications}>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+              <div className="flex gap-2">
                 <Select value={statusFilter} onValueChange={(v) => v && setStatusFilter(v)}>
-                  <SelectTrigger className="w-28 h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+                  <SelectTrigger className="w-24 h-8 text-xs shrink-0"><SelectValue placeholder="Status" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">All</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>
@@ -328,13 +332,10 @@ export default function LoansPage() {
                     <SelectItem value="closed">Closed</SelectItem>
                   </SelectContent>
                 </Select>
-                <div className="relative flex-1 max-w-[200px]">
+                <div className="relative flex-1 min-w-0">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                   <Input placeholder="Search..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-8 h-8 text-xs" />
                 </div>
-                <Button variant="outline" size="icon" className="h-8 w-8 shrink-0" onClick={fetchApplications}>
-                  <RefreshCw className="h-3.5 w-3.5" />
-                </Button>
               </div>
             </div>
             {isLoading ? (
@@ -367,7 +368,7 @@ export default function LoansPage() {
                             <div><span className="text-muted-foreground">Decision:</span> <span>{app.decision ? (decisionLabels[app.decision] || app.decision) : "—"}</span></div>
                             <div><span className="text-muted-foreground">Score:</span> <span>{app.score ?? "—"}</span></div>
                           </div>
-                          <p className="text-[10px] font-mono text-muted-foreground">{app.id}</p>
+                          <p className="text-[10px] font-mono text-muted-foreground truncate">{app.id}</p>
                           <div className="flex items-center gap-2">
                             <Button variant="ghost" size="sm" className="flex-1 h-9 text-xs" onClick={() => setSelectedApp(app)}>
                               <Eye className="w-3.5 h-3.5 mr-1" /> Quick View
@@ -438,7 +439,7 @@ export default function LoansPage() {
                             <div><span className="text-muted-foreground">Financing:</span> <span>{app.financingNeeded || "—"}</span></div>
                             <div><span className="text-muted-foreground">Timeline:</span> <span>{TIMELINE_LABELS[app.closingTimeline] || app.closingTimeline || "—"}</span></div>
                           </div>
-                          <p className="text-[10px] font-mono text-muted-foreground">{app.id}</p>
+                          <p className="text-[10px] font-mono text-muted-foreground truncate">{app.id}</p>
                           <div className="flex items-center gap-2">
                             <Button variant="ghost" size="sm" className="flex-1 h-9 text-xs" onClick={() => setSelectedApp({ ...app, _type: "quick" })}>
                               <Eye className="w-3.5 h-3.5 mr-1" /> Quick View
@@ -465,7 +466,7 @@ export default function LoansPage() {
         const preApprovedApps = applications.filter((a) => a.decision === "preliminarily_approved");
         return (
           <>
-            <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+            <div className="flex gap-2">
               <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Approved</p><p className="text-xl font-bold">{preApprovedApps.length}</p></div>
               <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Avg Score</p><p className="text-xl font-bold">{preApprovedApps.length > 0 ? Math.round(preApprovedApps.reduce((s, a) => s + (a.score || 0), 0) / preApprovedApps.length) : "—"}</p></div>
               <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">→ Full App</p><p className="text-xl font-bold">{preApprovedApps.filter((a) => a.linkedFullAppId).length}</p></div>
@@ -500,7 +501,7 @@ export default function LoansPage() {
                               <div><span className="text-muted-foreground">Full App:</span> <span>{app.linkedFullAppId || "Not yet"}</span></div>
                               <div><span className="text-muted-foreground">Score:</span> <span className="font-bold text-green-600">{app.score ?? "—"}</span></div>
                             </div>
-                            <p className="text-[10px] font-mono text-muted-foreground">{app.id}</p>
+                            <p className="text-[10px] font-mono text-muted-foreground truncate">{app.id}</p>
                             <div className="flex items-center gap-2">
                               <Button variant="ghost" size="sm" className="flex-1 h-9 text-xs" onClick={() => setSelectedApp(app)}>
                                 <Eye className="w-3.5 h-3.5 mr-1" /> Quick View
@@ -526,7 +527,7 @@ export default function LoansPage() {
       {/* ─── Full Apps Tab ──────────────────────────────────────────────── */}
       {activeTab === "full_apps" && (
         <>
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide">
+          <div className="flex gap-2">
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Full Apps</p><p className="text-xl font-bold">{fullApps.length}</p></div>
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Submitted</p><p className="text-xl font-bold">{fullApps.filter((a) => a.status === "submitted").length}</p></div>
             <div className="flex-1 min-w-0 rounded-lg border border-border bg-card p-3"><p className="text-[10px] uppercase tracking-wider text-muted-foreground">Today</p><p className="text-xl font-bold">{fullApps.filter((a) => new Date(a.createdAt).toDateString() === new Date().toDateString()).length}</p></div>
@@ -568,13 +569,13 @@ export default function LoansPage() {
                       </button>
                       {isExpanded && (
                         <div className="px-3 pb-3 space-y-2 border-t border-border pt-2">
-                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-                            <div><span className="text-muted-foreground">Email:</span> <span>{pg.email || "—"}</span></div>
-                            <div><span className="text-muted-foreground">Entity:</span> <span>{ei.entityName || "—"}</span></div>
-                            {app.linkedPrequalId && <div><span className="text-muted-foreground">Prequal:</span> <span className="font-mono">{app.linkedPrequalId}</span></div>}
-                            {app.linkedQuickAppId && <div><span className="text-muted-foreground">Quick App:</span> <span className="font-mono">{app.linkedQuickAppId}</span></div>}
+                          <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs min-w-0">
+                            <div className="truncate"><span className="text-muted-foreground">Email:</span> <span>{pg.email || "—"}</span></div>
+                            <div className="truncate"><span className="text-muted-foreground">Entity:</span> <span>{ei.entityName || "—"}</span></div>
+                            {app.linkedPrequalId && <div className="truncate"><span className="text-muted-foreground">Prequal:</span> <span className="font-mono text-[10px]">{app.linkedPrequalId}</span></div>}
+                            {app.linkedQuickAppId && <div className="truncate"><span className="text-muted-foreground">QA:</span> <span className="font-mono text-[10px]">{app.linkedQuickAppId}</span></div>}
                           </div>
-                          <p className="text-[10px] font-mono text-muted-foreground">{app.id}</p>
+                          <p className="text-[10px] font-mono text-muted-foreground truncate">{app.id}</p>
                           <div className="flex items-center gap-2">
                             <Button variant="ghost" size="sm" className="flex-1 h-9 text-xs" onClick={() => setSelectedApp({ ...app, _type: "full" })}>
                               <Eye className="w-3.5 h-3.5 mr-1" /> Quick View
@@ -618,14 +619,14 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
           </div>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-hide -mx-2 px-2 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             {[
               { label: "Quick Apps", value: pipeline.quickApps, color: "bg-blue-500", pct: null },
               { label: "→ Pre-Qual", value: pipeline.linkedToPrequal, color: "bg-cyan-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.linkedToPrequal / pipeline.quickApps) * 100) : 0 },
               { label: "Pre-Approved", value: pipeline.preApproved, color: "bg-green-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.preApproved / pipeline.quickApps) * 100) : 0 },
               { label: "Full Apps", value: pipeline.fullApps, color: "bg-purple-500", pct: pipeline.quickApps > 0 ? Math.round((pipeline.fullApps / pipeline.quickApps) * 100) : 0 },
             ].map((step, i) => (
-              <div key={i} className={`${step.color} rounded-lg p-4 text-white text-center min-w-[140px] snap-start shrink-0 sm:min-w-0 sm:shrink`}>
+              <div key={i} className={`${step.color} rounded-lg p-3 sm:p-4 text-white text-center`}>
                 <p className="text-2xl font-bold">{step.value}</p>
                 <p className="text-xs opacity-80 mt-1">{step.label}</p>
                 {step.pct !== null && (
@@ -644,7 +645,7 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Applications — Last 30 Days</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={280}>
+            <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={trends.dailyApplications}>
                 <defs>
                   <linearGradient id="gradQA" x1="0" y1="0" x2="0" y2="1">
@@ -725,7 +726,7 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Loan Volume by Type</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+            <ResponsiveContainer width="100%" height={200}>
               <BarChart data={distributions.volumeByType} layout="vertical">
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" horizontal={false} />
                 <XAxis
@@ -758,7 +759,7 @@ function AnalyticsView({ data, onRefresh }: { data: any; onRefresh: () => void }
             <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-wider">Geographic Distribution</CardTitle>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={250}>
+            <ResponsiveContainer width="100%" height={200}>
               <BarChart data={distributions.state}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
                 <XAxis
