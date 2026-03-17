@@ -398,6 +398,7 @@ export function LoanDetailPage({
             loanType={loanType}
             borrowerEmail={app.email || app.primaryGuarantor?.email || ""}
             borrowerName={appName}
+            fullAppId={appType === "full" ? id : (app.linkedFullAppId || null)}
           />
         </TabsContent>
 
@@ -1284,17 +1285,22 @@ function DocumentsTabContent({
   loanType,
   borrowerEmail,
   borrowerName,
+  fullAppId,
 }: {
   dealId: string;
   dealType: string;
   loanType: string | null;
   borrowerEmail: string;
   borrowerName: string;
+  fullAppId?: string | null;
 }) {
   const [items, setItems] = useState<any[]>([]);
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showRequestDialog, setShowRequestDialog] = useState(false);
+  const [crsConfigured, setCrsConfigured] = useState(false);
+  const [reportStatuses, setReportStatuses] = useState<Record<string, any>>({});
+  const [crsOrderingId, setCrsOrderingId] = useState<string | null>(null);
 
   const fetchChecklist = useCallback(async () => {
     try {
@@ -1310,9 +1316,25 @@ function DocumentsTabContent({
     setLoading(false);
   }, [dealId, dealType, loanType]);
 
+  const fetchReportStatuses = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/admin/reports/status?dealId=${dealId}`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setCrsConfigured(data.crsConfigured || false);
+        const statusMap: Record<string, any> = {};
+        for (const report of (data.reports || [])) {
+          statusMap[report.checklistItemId] = report;
+        }
+        setReportStatuses(statusMap);
+      }
+    } catch {}
+  }, [dealId]);
+
   useEffect(() => {
     fetchChecklist();
-  }, [fetchChecklist]);
+    fetchReportStatuses();
+  }, [fetchChecklist, fetchReportStatuses]);
 
   const handleUpdateStatus = async (itemId: string, status: string) => {
     try {
@@ -1335,6 +1357,50 @@ function DocumentsTabContent({
         body: JSON.stringify({ status: "ordered", vendorName, vendorNotes }),
       });
       fetchChecklist();
+    } catch {}
+  };
+
+  const handleCrsOrder = async (itemId: string, itemKey: string) => {
+    if (!fullAppId) {
+      alert("Credit/background reports require a full application. Please promote this app to a full application first.");
+      return;
+    }
+
+    const reportTypeMap: Record<string, string> = {
+      credit_report: "credit",
+      background_check: "criminal",
+      ofac_screening: "ofac",
+    };
+    const reportType = reportTypeMap[itemKey];
+    if (!reportType) return;
+
+    setCrsOrderingId(itemId);
+    try {
+      const res = await fetch(`/api/admin/reports/${reportType}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ dealId, checklistItemId: itemId, fullAppId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "Failed to order report");
+      }
+      fetchChecklist();
+      fetchReportStatuses();
+    } catch {
+      alert("Network error ordering report");
+    }
+    setCrsOrderingId(null);
+  };
+
+  const handleCrsCheckStatus = async (reportId: string) => {
+    try {
+      const res = await fetch(`/api/admin/reports/criminal?reportId=${reportId}`, { credentials: "include" });
+      if (res.ok) {
+        fetchChecklist();
+        fetchReportStatuses();
+      }
     } catch {}
   };
 
@@ -1382,6 +1448,11 @@ function DocumentsTabContent({
           onUpdateStatus={handleUpdateStatus}
           onOrder={handleOrder}
           onAddItem={(label) => handleAddItem(label, "internal")}
+          crsConfigured={crsConfigured}
+          onCrsOrder={handleCrsOrder}
+          onCrsCheckStatus={handleCrsCheckStatus}
+          reportStatuses={reportStatuses}
+          crsOrderingId={crsOrderingId}
         />
       </div>
 

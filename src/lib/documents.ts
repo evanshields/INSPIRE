@@ -83,7 +83,10 @@ export const DOCUMENT_TYPES: Record<string, { value: string; label: string }[]> 
     { value: "insurance_certificate", label: "Insurance Certificate" },
     { value: "tax_certificate", label: "Tax Certificate" },
     { value: "credit_report", label: "Credit Report" },
+    { value: "credit_report_trimerge", label: "Tri-Merge Credit Report" },
     { value: "background_check", label: "Background Check" },
+    { value: "criminal_background", label: "Criminal Background Check" },
+    { value: "ofac_screening", label: "OFAC Screening Report" },
   ],
   closing: [
     { value: "hud1", label: "HUD-1 / Closing Statement" },

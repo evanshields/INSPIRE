@@ -77,6 +77,7 @@ const BORROWER_DSCR: ChecklistDef[] = [
 const INTERNAL_CREDIT: ChecklistDef[] = [
   { itemKey: "credit_report", label: "Credit Report (Tri-Merge)", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, currencyDays: 120, sortOrder: 100 },
   { itemKey: "background_check", label: "Background Check", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, currencyDays: 120, sortOrder: 101 },
+  { itemKey: "ofac_screening", label: "OFAC / Sanctions Screening", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, sortOrder: 102 },
 ];
 
 const INTERNAL_VALUATIONS: ChecklistDef[] = [

@@ -487,6 +487,39 @@ export const tasks = pgTable(
   ]
 );
 
+// ─── Vendor Reports (Third-Party API Results) ──────────────────────────────
+
+export const vendorReports = pgTable(
+  "vendor_reports",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'RPT-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    checklistItemId: varchar("checklist_item_id").notNull(),
+    reportType: text("report_type").notNull(), // credit | criminal | ofac
+    vendorName: text("vendor_name").notNull().default("CRS Credit"),
+    requestPayload: jsonb("request_payload"), // sanitized (no raw SSN)
+    responsePayload: jsonb("response_payload"),
+    vendorRequestId: text("vendor_request_id"), // CRS RequestID for 2-step/async
+    pdfDocumentId: varchar("pdf_document_id"), // links to documents.id
+    status: text("status").notNull().default("pending"), // pending | submitted | processing | completed | failed
+    errorMessage: text("error_message"),
+    metadata: jsonb("metadata"), // extracted scores, flags, summary
+    requestedBy: text("requested_by"),
+    requestedByName: text("requested_by_name"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    completedAt: timestamp("completed_at"),
+  },
+  (table) => [
+    index("idx_vendor_reports_deal").on(table.dealId),
+    index("idx_vendor_reports_checklist").on(table.checklistItemId),
+    index("idx_vendor_reports_type").on(table.reportType),
+    index("idx_vendor_reports_status").on(table.status),
+  ]
+);
+
 // Type exports for use in API routes
 export type QuickApplication = typeof quickApplications.$inferSelect;
 export type NewQuickApplication = typeof quickApplications.$inferInsert;
@@ -512,3 +545,5 @@ export type Deal = typeof deals.$inferSelect;
 export type NewDeal = typeof deals.$inferInsert;
 export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
+export type VendorReport = typeof vendorReports.$inferSelect;
+export type NewVendorReport = typeof vendorReports.$inferInsert;
