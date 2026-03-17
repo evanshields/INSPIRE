@@ -1,6 +1,7 @@
 // ─── CRS Credit API Client ────────────────────────────────────────────────────
 // Handles authentication (JWT token caching), and provides methods for all
-// activated CRS products: credit reports, criminal/eviction, OFAC, lien/judgment.
+// activated CRS products: credit reports, criminal/eviction, OFAC, watchlist,
+// lien/judgment, bankruptcy, PitchPoint BLJ/foreclosure/property, motor vehicle.
 // API docs: https://crscreditapi.redoc.ly/
 // Sandbox host: api-sandbox.stitchcredit.com
 
@@ -225,8 +226,8 @@ export async function getCreditReportPDF(
 ): Promise<{ success: boolean; pdf?: ArrayBuffer; error?: string }> {
   const paths: Record<string, string> = {
     equifax: `/equifax/custom-credit-report/${requestId}/efx-prequal-fico9`,
-    experian: `/experian/credit-profile/credit-report/basic/${requestId}/exp-prequal-fico9`,
-    transunion: `/transunion/credit-report/basic/${requestId}/tu-prequal-fico9`,
+    experian: `/experian/credit-profile/custom-credit-report/pdf/${requestId}/exp-prequal-fico9`,
+    transunion: `/transunion/custom-credit-report/pdf/${requestId}/tu-prequal-fico9`,
   };
 
   try {
@@ -368,6 +369,309 @@ export async function pullLienJudgmentSearch(borrower: CRSBorrowerInfo): Promise
           includeAlsoFound: true,
         },
       },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Global Watchlist Search — Full (LexisNexis) ─────────────────────────────
+
+export async function pullGlobalWatchlistSearch(
+  borrower: Pick<CRSBorrowerInfo, "firstName" | "lastName" | "dob">
+): Promise<CRSReportResult> {
+  try {
+    const fullName = `${borrower.firstName} ${borrower.lastName}`;
+    const res = await crsRequest("/gwls", {
+      body: {
+        glbPurpose: "6",
+        dlpurpose: "3",
+        watchListStr: "ALL",
+        searchType: "B",
+        queryId: `gwls-${Date.now()}`,
+        threshold: 0.7,
+        returnCount: 10,
+        startingRecord: 1,
+        name: { full: fullName },
+        dob: borrower.dob,
+        birthYearRadius: 2,
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Lien & Judgment Report (LexisNexis) ────────────────────────────────────
+
+export async function pullLienJudgmentReport(
+  uniqueId: string
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/ljr", {
+      body: { reportBy: { uniqueId } },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Bankruptcy Search (LexisNexis) ─────────────────────────────────────────
+
+export async function pullBankruptcySearch(borrower: CRSBorrowerInfo): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/bankruptcys", {
+      body: {
+        user: { dlpurpose: "0", glbpurpose: "0" },
+        searchBy: {
+          name: {
+            person: {
+              unparsed: `${borrower.firstName} ${borrower.lastName}`,
+            },
+            source: "INPUT",
+          },
+          address: {
+            line1: borrower.street1,
+            city: borrower.city,
+            state: borrower.state,
+            zipCode: borrower.zip,
+          },
+          ssn: borrower.ssn,
+        },
+        options: {
+          returnCount: 10,
+          startingRecord: 1,
+          includeAlsoFound: true,
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Bankruptcy Report (LexisNexis) ─────────────────────────────────────────
+
+export async function pullBankruptcyReport(
+  businessId: string
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/bankruptcyr", {
+      body: { reportBy: { businessId } },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── PitchPoint: Bankruptcy, Liens & Judgments (FCRA) ───────────────────────
+
+export async function pullPitchPointBLJ(
+  borrower: Pick<CRSBorrowerInfo, "firstName" | "lastName" | "ssn">
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/pp/fcrablj", {
+      body: {
+        terms: {
+          term: [{
+            person: {
+              firstName: borrower.firstName,
+              lastName: borrower.lastName,
+              ssn: borrower.ssn,
+            },
+          }],
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+/** PitchPoint BLJ — PDF variant (returns base64 PDF in response) */
+export async function pullPitchPointBLJPdf(
+  borrower: Pick<CRSBorrowerInfo, "firstName" | "lastName" | "ssn">
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/pp/fcrablj/pdf", {
+      body: {
+        terms: {
+          term: [{
+            person: {
+              firstName: borrower.firstName,
+              lastName: borrower.lastName,
+              ssn: borrower.ssn,
+            },
+          }],
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── PitchPoint: Foreclosure Search ─────────────────────────────────────────
+
+export async function pullPitchPointForeclosure(
+  borrower: Pick<CRSBorrowerInfo, "firstName" | "lastName" | "ssn" | "dob">
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/pp/foreclosure", {
+      body: {
+        terms: {
+          term: [{
+            person: {
+              firstName: borrower.firstName,
+              lastName: borrower.lastName,
+              ssn: borrower.ssn,
+              dob: formatDobMMDDYYYY(borrower.dob),
+            },
+          }],
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── PitchPoint: Property Report ────────────────────────────────────────────
+
+export interface CRSPropertyAddress {
+  addressLine1: string;
+  city: string;
+  state: string;
+  postalCode: string;
+}
+
+export async function pullPitchPointProperty(
+  address: CRSPropertyAddress
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/pp/property", {
+      body: {
+        terms: {
+          term: [{
+            property: { address },
+          }],
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Motor Vehicle Search (LexisNexis) ──────────────────────────────────────
+
+export async function pullMotorVehicleSearch(
+  borrower: Pick<CRSBorrowerInfo, "firstName" | "lastName" | "ssn">
+): Promise<CRSReportResult> {
+  try {
+    const fullName = `${borrower.firstName} ${borrower.lastName}`;
+    const res = await crsRequest("/mvs", {
+      body: {
+        searchBy: {
+          name: { full: fullName },
+          ssn: borrower.ssn,
+        },
+        options: {
+          returnCount: 50,
+          startingRecord: 1,
+          usePhonetics: true,
+          useNicknames: true,
+          includeAlsoFound: true,
+          dataSource: "LOCAL",
+          realTimePermissibleUse: "VerifyFraudOrDebt",
+          includeNonRegulatedVehicleSources: true,
+          multiFamilyDwelling: true,
+        },
+      },
+    });
+
+    if (!res.ok) {
+      const text = await res.text();
+      return { success: false, error: `HTTP ${res.status}: ${text}` };
+    }
+
+    return { success: true, data: await res.json() };
+  } catch (err) {
+    return { success: false, error: String(err) };
+  }
+}
+
+// ─── Motor Vehicle Report (LexisNexis) ──────────────────────────────────────
+
+export async function pullMotorVehicleReport(
+  vehicleRecordId: string
+): Promise<CRSReportResult> {
+  try {
+    const res = await crsRequest("/mvr", {
+      body: { reportBy: { vehicleRecordId } },
     });
 
     if (!res.ok) {

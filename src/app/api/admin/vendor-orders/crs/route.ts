@@ -15,14 +15,29 @@ import {
   pullCriminalReport,
   pullEvictionReport,
   pullOFACSearch,
+  pullGlobalWatchlistSearch,
   pullLienJudgmentSearch,
+  pullBankruptcySearch,
+  pullPitchPointBLJ,
+  pullPitchPointForeclosure,
+  pullPitchPointProperty,
+  pullMotorVehicleSearch,
   type CRSBorrowerInfo,
+  type CRSPropertyAddress,
 } from "@/lib/crs-credit";
 
 // Map checklist item keys to CRS product types
 const PRODUCT_MAP: Record<string, string> = {
   credit_report: "tri_merge_credit",
   background_check: "criminal_and_eviction",
+  ofac_screening: "ofac",
+  global_watchlist: "global_watchlist",
+  bankruptcy_search: "bankruptcy",
+  lien_judgment: "lien_judgment",
+  pitchpoint_blj: "pitchpoint_blj",
+  foreclosure_search: "pitchpoint_foreclosure",
+  property_report: "pitchpoint_property",
+  motor_vehicle: "motor_vehicle",
 };
 
 // Additional standalone products that can be ordered
@@ -31,7 +46,13 @@ const STANDALONE_PRODUCTS = [
   "criminal",
   "eviction",
   "ofac",
+  "global_watchlist",
   "lien_judgment",
+  "bankruptcy",
+  "pitchpoint_blj",
+  "pitchpoint_foreclosure",
+  "pitchpoint_property",
+  "motor_vehicle",
 ] as const;
 
 type Product = (typeof STANDALONE_PRODUCTS)[number] | "criminal_and_eviction";
@@ -44,10 +65,11 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { dealId, checklistItemId, product: explicitProduct } = body as {
+    const { dealId, checklistItemId, product: explicitProduct, propertyAddress } = body as {
       dealId: string;
       checklistItemId?: string;
       product?: Product;
+      propertyAddress?: CRSPropertyAddress;
     };
 
     if (!dealId) {
@@ -112,7 +134,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Execute the order
-    const results = await executeOrder(product, borrower);
+    const results = await executeOrder(product, borrower, propertyAddress);
 
     // Update checklist item(s) if applicable
     const now = new Date();
@@ -259,7 +281,7 @@ async function resolveBorrowerFromAppId(appId: string): Promise<CRSBorrowerInfo 
 
 // ─── Execute CRS orders ─────────────────────────────────────────────────────
 
-async function executeOrder(product: Product, borrower: CRSBorrowerInfo) {
+async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propertyAddress?: CRSPropertyAddress) {
   switch (product) {
     case "tri_merge_credit": {
       const triMerge = await pullTriMergeCredit(borrower);
@@ -292,8 +314,30 @@ async function executeOrder(product: Product, borrower: CRSBorrowerInfo) {
     case "ofac":
       return { type: "ofac", ...(await pullOFACSearch(borrower)) };
 
+    case "global_watchlist":
+      return { type: "global_watchlist", ...(await pullGlobalWatchlistSearch(borrower)) };
+
     case "lien_judgment":
       return { type: "lien_judgment", ...(await pullLienJudgmentSearch(borrower)) };
+
+    case "bankruptcy":
+      return { type: "bankruptcy", ...(await pullBankruptcySearch(borrower)) };
+
+    case "pitchpoint_blj":
+      return { type: "pitchpoint_blj", ...(await pullPitchPointBLJ(borrower)) };
+
+    case "pitchpoint_foreclosure":
+      return { type: "pitchpoint_foreclosure", ...(await pullPitchPointForeclosure(borrower)) };
+
+    case "pitchpoint_property": {
+      if (!propertyAddress) {
+        throw new Error("propertyAddress is required for property report");
+      }
+      return { type: "pitchpoint_property", ...(await pullPitchPointProperty(propertyAddress)) };
+    }
+
+    case "motor_vehicle":
+      return { type: "motor_vehicle", ...(await pullMotorVehicleSearch(borrower)) };
 
     default:
       throw new Error(`Unknown product: ${product}`);

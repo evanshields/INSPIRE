@@ -78,6 +78,13 @@ const INTERNAL_CREDIT: ChecklistDef[] = [
   { itemKey: "credit_report", label: "Credit Report (Tri-Merge)", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, currencyDays: 120, sortOrder: 100 },
   { itemKey: "background_check", label: "Background Check", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, currencyDays: 120, sortOrder: 101 },
   { itemKey: "ofac_screening", label: "OFAC / Sanctions Screening", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, sortOrder: 102 },
+  { itemKey: "global_watchlist", label: "Global Watchlist Search", source: "internal", group: "Credit & Background", category: "third_party_other", required: false, sortOrder: 103 },
+  { itemKey: "bankruptcy_search", label: "Bankruptcy Search", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, sortOrder: 104 },
+  { itemKey: "lien_judgment", label: "Lien & Judgment Search", source: "internal", group: "Credit & Background", category: "third_party_other", required: true, sortOrder: 105 },
+  { itemKey: "pitchpoint_blj", label: "BLJ Report (PitchPoint)", source: "internal", group: "Credit & Background", category: "third_party_other", required: false, sortOrder: 106 },
+  { itemKey: "foreclosure_search", label: "Foreclosure Search", source: "internal", group: "Credit & Background", category: "third_party_other", required: false, sortOrder: 107 },
+  { itemKey: "property_report", label: "Property Report (PitchPoint)", source: "internal", group: "Valuations & Reports", category: "third_party_valuation", required: false, sortOrder: 108 },
+  { itemKey: "motor_vehicle", label: "Motor Vehicle Search", source: "internal", group: "Credit & Background", category: "third_party_other", required: false, sortOrder: 109 },
 ];
 
 const INTERNAL_VALUATIONS: ChecklistDef[] = [

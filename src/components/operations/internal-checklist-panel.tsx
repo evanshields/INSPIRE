@@ -84,6 +84,13 @@ const CRS_ITEMS: Record<string, { product: string; label: string }> = {
   credit_report: { product: "tri_merge_credit", label: "Tri-Merge Credit (CRS)" },
   background_check: { product: "criminal_and_eviction", label: "Criminal + Eviction (CRS)" },
   ofac_screening: { product: "ofac", label: "OFAC Screening (CRS)" },
+  global_watchlist: { product: "global_watchlist", label: "Global Watchlist (CRS)" },
+  bankruptcy_search: { product: "bankruptcy", label: "Bankruptcy (CRS)" },
+  lien_judgment: { product: "lien_judgment", label: "Lien & Judgment (CRS)" },
+  pitchpoint_blj: { product: "pitchpoint_blj", label: "BLJ Report (CRS)" },
+  foreclosure_search: { product: "pitchpoint_foreclosure", label: "Foreclosure (CRS)" },
+  property_report: { product: "pitchpoint_property", label: "Property Report (CRS)" },
+  motor_vehicle: { product: "motor_vehicle", label: "Motor Vehicle (CRS)" },
 };
 
 export function InternalChecklistPanel({
