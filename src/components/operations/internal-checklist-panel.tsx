@@ -108,7 +108,7 @@ export function InternalChecklistPanel({
   const [showAddForm, setShowAddForm] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
   const [crsLoading, setCrsLoading] = useState<string | null>(null);
-  const [crsError, setCrsError] = useState<string | null>(null);
+  const [crsError, setCrsError] = useState<Record<string, string>>({});
 
   // Group items
   const groups: Record<string, ChecklistItemData[]> = {};
@@ -217,11 +217,11 @@ export function InternalChecklistPanel({
                                 disabled={crsLoading === item.id}
                                 onClick={async () => {
                                   setCrsLoading(item.id);
-                                  setCrsError(null);
+                                  setCrsError((prev) => { const next = { ...prev }; delete next[item.id]; return next; });
                                   try {
                                     await onCRSOrder(item.id, CRS_ITEMS[item.itemKey].product);
                                   } catch (e) {
-                                    setCrsError(e instanceof Error ? e.message : String(e));
+                                    setCrsError((prev) => ({ ...prev, [item.id]: e instanceof Error ? e.message : String(e) }));
                                   } finally {
                                     setCrsLoading(null);
                                   }
@@ -304,9 +304,9 @@ export function InternalChecklistPanel({
                       </div>
                     )}
 
-                    {crsError && (crsLoading === item.id || orderingId === item.id) && (
+                    {crsError[item.id] && (
                       <div className="mt-1 ml-6 text-[10px] text-red-500">
-                        {crsError}
+                        {crsError[item.id]}
                       </div>
                     )}
 

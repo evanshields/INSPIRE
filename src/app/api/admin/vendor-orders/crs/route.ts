@@ -7,7 +7,7 @@ import {
   preapprovalApplications,
   checklistItems,
 } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import { decrypt } from "@/lib/encryption";
 import { logActivity } from "@/lib/db/audit";
 import {
@@ -54,10 +54,23 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "dealId is required" }, { status: 400 });
     }
 
-    // Look up deal
-    const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
+    // Look up deal — dealId may be a deal ID (DEAL-xxx) or an application ID (QA-xxx, USDV-xxx, USDV-FA-xxx)
+    let [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
     if (!deal) {
-      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+      // Try finding deal by linked application ID
+      [deal] = await db
+        .select()
+        .from(deals)
+        .where(
+          or(
+            eq(deals.quickAppId, dealId),
+            eq(deals.prequalId, dealId),
+            eq(deals.fullAppId, dealId)
+          )
+        );
+    }
+    if (!deal) {
+      return NextResponse.json({ error: "Deal not found for this application" }, { status: 404 });
     }
 
     // Resolve borrower info from the application chain
