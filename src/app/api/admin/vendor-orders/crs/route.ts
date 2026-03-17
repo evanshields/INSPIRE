@@ -54,10 +54,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "dealId is required" }, { status: 400 });
     }
 
-    // Look up deal — dealId may be a deal ID (DEAL-xxx) or an application ID (QA-xxx, USDV-xxx, USDV-FA-xxx)
+    // Resolve borrower info — try deal first, then fall back to direct application lookup
+    let borrower: CRSBorrowerInfo | null = null;
+
+    // Try deal lookup (dealId may be DEAL-xxx or an application ID)
     let [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
     if (!deal) {
-      // Try finding deal by linked application ID
       [deal] = await db
         .select()
         .from(deals)
@@ -69,12 +71,16 @@ export async function POST(request: NextRequest) {
           )
         );
     }
-    if (!deal) {
-      return NextResponse.json({ error: "Deal not found for this application" }, { status: 404 });
+
+    if (deal) {
+      borrower = await resolveBorrowerFromDeal(deal);
     }
 
-    // Resolve borrower info from the application chain
-    const borrower = await resolveBorrowerInfo(deal);
+    // If no deal or deal didn't yield borrower info, try direct application lookup
+    if (!borrower) {
+      borrower = await resolveBorrowerFromAppId(dealId);
+    }
+
     if (!borrower) {
       return NextResponse.json(
         { error: "Could not resolve borrower info. Ensure the application has a primary guarantor with name, SSN, DOB, and address." },
@@ -154,71 +160,87 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// ─── Resolve borrower info from deal's linked applications ───────────────────
+// ─── Resolve borrower info ───────────────────────────────────────────────────
 
-async function resolveBorrowerInfo(
+function extractBorrowerFromGuarantor(g: Record<string, string>): CRSBorrowerInfo | null {
+  if (!g.firstName || !g.lastName || !g.ssn) return null;
+
+  let ssn = g.ssn;
+  try {
+    ssn = decrypt(ssn);
+  } catch {
+    // May already be plaintext in dev
+  }
+
+  return {
+    firstName: g.firstName,
+    middleName: g.middleName || undefined,
+    lastName: g.lastName,
+    ssn: ssn.replace(/\D/g, ""),
+    dob: g.dob || g.dateOfBirth || "",
+    street1: g.address || g.street1 || "",
+    street2: g.address2 || g.street2 || undefined,
+    city: g.city || "",
+    state: g.state || "",
+    zip: g.zip || g.zipCode || "",
+  };
+}
+
+/** Resolve from a deal's linked applications */
+async function resolveBorrowerFromDeal(
   deal: typeof deals.$inferSelect
 ): Promise<CRSBorrowerInfo | null> {
-  // Try full application first (most complete data)
   if (deal.fullAppId) {
     const [fa] = await db
       .select()
       .from(fullApplications)
       .where(eq(fullApplications.id, deal.fullAppId));
-
     if (fa?.primaryGuarantor) {
-      const g = fa.primaryGuarantor as Record<string, string>;
-      if (g.firstName && g.lastName && g.ssn) {
-        let ssn = g.ssn;
-        try {
-          ssn = decrypt(ssn);
-        } catch {
-          // May already be plaintext in dev
-        }
-
-        return {
-          firstName: g.firstName,
-          middleName: g.middleName || undefined,
-          lastName: g.lastName,
-          ssn: ssn.replace(/\D/g, ""),
-          dob: g.dob || g.dateOfBirth || "",
-          street1: g.address || g.street1 || "",
-          street2: g.address2 || g.street2 || undefined,
-          city: g.city || "",
-          state: g.state || "",
-          zip: g.zip || g.zipCode || "",
-        };
-      }
+      const result = extractBorrowerFromGuarantor(fa.primaryGuarantor as Record<string, string>);
+      if (result) return result;
     }
   }
 
-  // Try prequal application
   if (deal.prequalId) {
     const [pa] = await db
       .select()
       .from(preapprovalApplications)
       .where(eq(preapprovalApplications.id, deal.prequalId));
-
     if (pa?.guarantors) {
       const guarantors = pa.guarantors as Record<string, string>[];
-      const g = guarantors?.[0];
-      if (g?.firstName && g?.lastName && g?.ssn) {
-        let ssn = g.ssn;
-        try {
-          ssn = decrypt(ssn);
-        } catch {}
+      if (guarantors?.[0]) {
+        const result = extractBorrowerFromGuarantor(guarantors[0]);
+        if (result) return result;
+      }
+    }
+  }
 
-        return {
-          firstName: g.firstName,
-          middleName: g.middleName || undefined,
-          lastName: g.lastName,
-          ssn: ssn.replace(/\D/g, ""),
-          dob: g.dob || g.dateOfBirth || "",
-          street1: g.address || g.street1 || "",
-          city: g.city || "",
-          state: g.state || "",
-          zip: g.zip || g.zipCode || "",
-        };
+  return null;
+}
+
+/** Resolve directly from an application ID (no deal required) */
+async function resolveBorrowerFromAppId(appId: string): Promise<CRSBorrowerInfo | null> {
+  // Try full application
+  if (appId.startsWith("USDV-FA-")) {
+    const [fa] = await db
+      .select()
+      .from(fullApplications)
+      .where(eq(fullApplications.id, appId));
+    if (fa?.primaryGuarantor) {
+      return extractBorrowerFromGuarantor(fa.primaryGuarantor as Record<string, string>);
+    }
+  }
+
+  // Try prequal application
+  if (appId.startsWith("USDV-")) {
+    const [pa] = await db
+      .select()
+      .from(preapprovalApplications)
+      .where(eq(preapprovalApplications.id, appId));
+    if (pa?.guarantors) {
+      const guarantors = pa.guarantors as Record<string, string>[];
+      if (guarantors?.[0]) {
+        return extractBorrowerFromGuarantor(guarantors[0]);
       }
     }
   }
