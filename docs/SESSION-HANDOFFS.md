@@ -4,6 +4,81 @@ Full handoff summaries from each build session. Newest first. These are designed
 
 ---
 
+## Session Handoff — 2026-03-17 (Session 7)
+
+### What Was Completed This Session
+
+**CRS Credit API Integration**
+- Built complete CRS Credit API client library (`src/lib/crs-credit.ts`) with JWT auth, token caching, auto-retry on 401
+- Tri-merge prequal credit reports (Equifax, Experian, TransUnion FICO 9) pulled in parallel
+- Criminal and eviction reports via CIC
+- OFAC / Global Watchlist screening via LexisNexis
+- Lien & judgment search via LexisNexis
+- Credit report PDF retrieval by requestId
+
+**Vendor Order System**
+- Unified API endpoint at `/api/admin/vendor-orders/crs` — handles all product types through a single route
+- Resolves borrower info through multiple fallback paths (deal → full app → prequal → direct app lookup)
+- Works without a pipeline deal — can pull credit on any full app or prequal directly
+- Handles both JSONB field patterns: `fullName` vs `firstName`/`lastName`, `currentAddress` vs `address`/`city`/`state`/`zip`
+- Auto-decrypts SSN, auto-updates checklist items, logs activity
+
+**One-Click CRS Ordering UI**
+- CRS order buttons on internal checklist: "Tri-Merge Credit (CRS)", "Criminal + Eviction (CRS)", "OFAC Screening (CRS)"
+- Loading spinners, persistent per-item error display, alongside manual "Order" button
+- Added `ofac_screening` checklist item
+
+**Documentation & Infrastructure**
+- CRS Credit API reference at `docs/vendors/crs-credit/API-REFERENCE.md`
+- Vendor credentials/collections added to `.gitignore`
+- CRS sandbox env vars configured on Vercel
+- Updated EXECUTIVE-SUMMARY.md GitHub org references
+- PRs #8 through #17 all merged to main
+
+### Key Technical Details
+- CRS sandbox URL is `https://api-sandbox.stitchcredit.com/api` (the `/api` path prefix is critical)
+- CRS login returns JWT token valid for 1 hour; client caches with 60s buffer before expiry
+- Full apps store guarantor data differently than expected: `fullName` instead of `firstName`/`lastName`, `currentAddress`/`currentCity`/`currentState`/`currentZip` instead of `address`/`city`/`state`/`zip`
+- SSN in full apps may be stored as plaintext with dashes (e.g., `552-49-2213`) or encrypted — code handles both
+- Each CRS sandbox bureau requires different test SSNs (666-xx-xxxx prefix) — no single identity works across all 3
+- Frontend passes application IDs (USDV-FA-xxx) not deal IDs (DEAL-xxx) — API resolves both
+- `vendorReports` schema table added (from PR #12) for future report storage
+- Vercel auto-deploys on merge to main, but manual `vercel --prod` needed after env var changes
+
+### Current State
+- **Branch:** `main` (up to date with origin)
+- **Build:** Vercel production live on all 3 domains
+- **PRs merged this session:** #8 (exec summary refs), #11 (CRS API reference), #12-17 (CRS integration + bug fixes)
+- **CRS sandbox:** Account currently showing "Account Disabled" — needs CRS support to re-enable
+- **CRS production:** Credentials available (`USDVCapCOPAPI`) but not yet configured
+- **Test app:** `USDV-FA-3B9B3F6E` has sandbox test data (Jonathan Consumer, SSN 666-44-3321)
+
+### What Might Come Next
+- **Re-enable CRS sandbox** — contact CRS support or get fresh sandbox credentials
+- **Switch to CRS production** — swap env vars to production host/credentials for real credit pulls
+- **Xactus 360 integration** — second credit vendor, API reference still pending
+- **Store report results** — save credit/criminal/OFAC data to `vendorReports` table for retrieval
+- **Credit report PDF storage** — download PDFs from CRS and upload to Google Drive
+- **Score extraction** — parse FICO scores from credit report JSON, display on checklist and borrower tab
+- **Quote Generation & Term Sheets (Phase 4)** — pricing engine from Section 11
+- **Evan onboarding** — share executive summary, walk through PR workflow
+
+### Files Changed (Session 7)
+**New files (3):**
+- `src/lib/crs-credit.ts` — CRS Credit API client library
+- `src/app/api/admin/vendor-orders/crs/route.ts` — Unified vendor order endpoint
+- `docs/vendors/crs-credit/API-REFERENCE.md` — CRS Credit API reference
+
+**Modified files (6):**
+- `.gitignore` — vendor credentials and JSON exclusions
+- `src/components/operations/internal-checklist-panel.tsx` — CRS buttons, loading, errors
+- `src/components/operations/loan-detail-page.tsx` — CRS order handler, dealId prop
+- `src/lib/checklist.ts` — added ofac_screening item
+- `src/lib/db/schema.ts` — added vendorReports table
+- `docs/EXECUTIVE-SUMMARY.md` — GitHub org reference updates
+
+---
+
 ## Session Handoff — 2026-03-16 (Session 6)
 
 ### What Was Completed This Session

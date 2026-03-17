@@ -4,6 +4,78 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-17 (Session 7) — CRS Credit API Integration & Vendor Order System
+
+**Built by:** Todd + Claude Code
+
+### CRS Credit API Integration
+- **CRS API client library** (`src/lib/crs-credit.ts`) — JWT authentication with token caching (1-hour TTL, 60s buffer), automatic retry on 401, configurable host/credentials via env vars
+- **Tri-merge prequal credit pulls** — Equifax, Experian, TransUnion FICO 9 reports pulled in parallel
+- **Criminal and eviction reports** via CIC (CoreLogic) endpoints
+- **OFAC / Global Watchlist screening** via LexisNexis GWLS endpoint
+- **Lien & judgment search** via LexisNexis with configurable return count and options
+- **Credit report PDF retrieval** — endpoint for downloading PDF versions of credit reports by requestId
+
+### Vendor Order API
+- **Unified vendor order endpoint** at `/api/admin/vendor-orders/crs` — single route handles all CRS product types
+- Accepts `dealId` (application ID or deal ID) + `checklistItemId` + `product` type
+- Resolves borrower info through multiple fallback paths: deal → full app → prequal → direct app lookup
+- Handles both field name patterns: `fullName` vs `firstName`/`lastName`, `currentAddress` vs `address`
+- Auto-decrypts SSN from encrypted storage for API calls
+- Auto-updates checklist item to "ordered" status with vendor notes summarizing results
+- Activity logging for all vendor orders
+
+### One-Click CRS Ordering UI
+- **CRS order buttons** on internal checklist items — "Tri-Merge Credit (CRS)", "Criminal + Eviction (CRS)", "OFAC Screening (CRS)"
+- Buttons appear alongside manual "Order" button for non-CRS vendor orders
+- Loading spinner during API call, persistent error display per-item
+- Added `ofac_screening` checklist item to Credit & Background group
+
+### Multi-File Upload Fix
+- Confirmed PR #9 (multi-file upload) and PR #10 (better error messages) were deployed
+- Fixed Vercel auto-deploy timing issue — manual redeploy needed after env var changes
+
+### Documentation & Infrastructure
+- Updated `EXECUTIVE-SUMMARY.md` GitHub references from `USDVCapital` to `USDVCapital-Dev`
+- Created `docs/vendors/` directory structure for vendor API references
+- CRS Credit API reference at `docs/vendors/crs-credit/API-REFERENCE.md`
+- Added vendor credentials and Postman collection files to `.gitignore`
+- CRS sandbox credentials stored as Vercel env vars (`CRS_API_HOST`, `CRS_API_USERNAME`, `CRS_API_PASSWORD`)
+
+### Bug Fixes (5 PRs)
+- **PR #14** — API was looking up `deals.id` but frontend passes application IDs; added fallback to search by linked app ID
+- **PR #15** — CRS orders no longer require a deal in the pipeline; resolves borrower directly from application
+- **PR #16** — Full apps store `fullName` (not `firstName`/`lastName`) and `currentAddress`/`currentCity`/`currentState`/`currentZip`; now handles both patterns
+- **PR #17** — CRS base URL was missing `/api` path prefix; all requests were returning 404
+- **Error display** — CRS errors now persist per-item (keyed by item ID) instead of disappearing when loading clears
+
+### New Files
+- `src/lib/crs-credit.ts` — CRS Credit API client (auth, credit, criminal, eviction, OFAC, lien/judgment)
+- `src/app/api/admin/vendor-orders/crs/route.ts` — Unified vendor order endpoint
+- `docs/vendors/crs-credit/API-REFERENCE.md` — CRS Credit API reference documentation
+
+### Modified Files
+- `.gitignore` — added vendor credentials and JSON collection exclusions
+- `src/components/operations/internal-checklist-panel.tsx` — CRS order buttons, loading states, error display
+- `src/components/operations/loan-detail-page.tsx` — CRS order handler, dealId prop passing
+- `src/lib/checklist.ts` — added `ofac_screening` item to Credit & Background group
+- `src/lib/db/schema.ts` — added `vendorReports` table (from PR #12)
+- `docs/EXECUTIVE-SUMMARY.md` — updated GitHub repo references
+
+### Decisions Made
+- **Single unified vendor order endpoint** rather than separate routes per product — easier to add vendors later
+- **Borrower resolution without deal** — credit checks are on the person, not the property; no pipeline deal required
+- **CRS sandbox for testing** — sandbox uses test SSNs (666-xx-xxxx); production credentials (`USDVCapCOPAPI`) available but not yet configured
+- **Both CRS and manual Order buttons** — CRS for automated pulls, manual for vendors without API integration (appraisals, title, etc.)
+- **`/api` base path** added to CRS URL — sandbox URL is `api-sandbox.stitchcredit.com/api`, not just the host
+
+### Known Issues
+- CRS sandbox account currently showing "Account Disabled" — may need CRS support to re-enable, or was rate-limited from testing
+- Each credit bureau requires different test data in sandbox — no single test identity works across all 3
+- Xactus 360 vendor reference still pending (second credit vendor)
+
+---
+
 ## 2026-03-16 (Session 6) — Pipeline Kanban Board & Task Management
 
 **Built by:** Todd + Claude Code
