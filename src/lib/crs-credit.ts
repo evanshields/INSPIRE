@@ -8,7 +8,8 @@ const CRS_HOST = process.env.CRS_API_HOST || "api-sandbox.stitchcredit.com";
 const CRS_USERNAME = process.env.CRS_API_USERNAME || "";
 const CRS_PASSWORD = process.env.CRS_API_PASSWORD || "";
 
-const BASE_URL = `https://${CRS_HOST}`;
+const CRS_BASE_PATH = process.env.CRS_API_BASE_PATH || "/api";
+const BASE_URL = `https://${CRS_HOST}${CRS_BASE_PATH}`;
 
 // ─── Token Cache ─────────────────────────────────────────────────────────────
 
