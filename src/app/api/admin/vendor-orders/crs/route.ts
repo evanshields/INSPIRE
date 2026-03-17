@@ -163,26 +163,35 @@ export async function POST(request: NextRequest) {
 // ─── Resolve borrower info ───────────────────────────────────────────────────
 
 function extractBorrowerFromGuarantor(g: Record<string, string>): CRSBorrowerInfo | null {
-  if (!g.firstName || !g.lastName || !g.ssn) return null;
+  // Handle both split name (firstName/lastName) and combined name (fullName) formats
+  let firstName = g.firstName || "";
+  let lastName = g.lastName || "";
+  if (!firstName && !lastName && g.fullName) {
+    const parts = g.fullName.trim().split(/\s+/);
+    firstName = parts[0] || "";
+    lastName = parts.slice(1).join(" ") || "";
+  }
+
+  if (!firstName || !lastName || !g.ssn) return null;
 
   let ssn = g.ssn;
   try {
     ssn = decrypt(ssn);
   } catch {
-    // May already be plaintext in dev
+    // May already be plaintext or dash-formatted
   }
 
   return {
-    firstName: g.firstName,
+    firstName,
     middleName: g.middleName || undefined,
-    lastName: g.lastName,
+    lastName,
     ssn: ssn.replace(/\D/g, ""),
     dob: g.dob || g.dateOfBirth || "",
-    street1: g.address || g.street1 || "",
+    street1: g.currentAddress || g.address || g.street1 || "",
     street2: g.address2 || g.street2 || undefined,
-    city: g.city || "",
-    state: g.state || "",
-    zip: g.zip || g.zipCode || "",
+    city: g.currentCity || g.city || "",
+    state: g.currentState || g.state || "",
+    zip: g.currentZip || g.zip || g.zipCode || "",
   };
 }
 
