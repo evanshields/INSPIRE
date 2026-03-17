@@ -11,7 +11,6 @@ import {
   Plus,
   Zap,
   Loader2,
-  RefreshCw,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,42 +79,27 @@ function CurrencyBadge({ item }: { item: ChecklistItemData }) {
   return <span className="text-[9px] text-muted-foreground">{daysLeft}d left</span>;
 }
 
-// Items eligible for automated CRS ordering
-const CRS_ITEM_KEYS: Record<string, string> = {
-  credit_report: "credit",
-  background_check: "criminal",
-  ofac_screening: "ofac",
+// Items that can be ordered via CRS API
+const CRS_ITEMS: Record<string, { product: string; label: string }> = {
+  credit_report: { product: "tri_merge_credit", label: "Tri-Merge Credit (CRS)" },
+  background_check: { product: "criminal_and_eviction", label: "Criminal + Eviction (CRS)" },
+  ofac_screening: { product: "ofac", label: "OFAC Screening (CRS)" },
 };
-
-export interface ReportStatus {
-  id: string;
-  checklistItemId: string;
-  reportType: string;
-  status: string;
-  metadata?: Record<string, unknown>;
-  errorMessage?: string;
-}
 
 export function InternalChecklistPanel({
   items,
+  dealId,
   onUpdateStatus,
   onOrder,
+  onCRSOrder,
   onAddItem,
-  crsConfigured = false,
-  onCrsOrder,
-  onCrsCheckStatus,
-  reportStatuses = {},
-  crsOrderingId,
 }: {
   items: ChecklistItemData[];
+  dealId?: string;
   onUpdateStatus: (id: string, status: string) => void;
   onOrder: (id: string, vendorName: string, vendorNotes?: string) => void;
+  onCRSOrder?: (itemId: string, product: string) => Promise<void>;
   onAddItem: (label: string) => void;
-  crsConfigured?: boolean;
-  onCrsOrder?: (itemId: string, itemKey: string) => Promise<void>;
-  onCrsCheckStatus?: (reportId: string) => Promise<void>;
-  reportStatuses?: Record<string, ReportStatus>;
-  crsOrderingId?: string | null;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [orderingId, setOrderingId] = useState<string | null>(null);
@@ -123,6 +107,8 @@ export function InternalChecklistPanel({
   const [orderNotes, setOrderNotes] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
+  const [crsLoading, setCrsLoading] = useState<string | null>(null);
+  const [crsError, setCrsError] = useState<string | null>(null);
 
   // Group items
   const groups: Record<string, ChecklistItemData[]> = {};
@@ -221,73 +207,48 @@ export function InternalChecklistPanel({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <CurrencyBadge item={item} />
-                        {/* Score badges for completed credit reports */}
-                        {item.itemKey === "credit_report" && reportStatuses[item.id]?.status === "completed" && reportStatuses[item.id]?.metadata && (
-                          <span className="text-[9px] text-green-600 font-medium">
-                            {(() => {
-                              const scores = (reportStatuses[item.id].metadata as Record<string, unknown>)?.scores as Record<string, number> | undefined;
-                              if (!scores) return null;
-                              const parts = [];
-                              if (scores.equifax) parts.push(`EQF:${scores.equifax}`);
-                              if (scores.experian) parts.push(`EXP:${scores.experian}`);
-                              if (scores.transunion) parts.push(`TU:${scores.transunion}`);
-                              return parts.join(" ");
-                            })()}
-                          </span>
-                        )}
-                        {/* OFAC result badge */}
-                        {item.itemKey === "ofac_screening" && reportStatuses[item.id]?.status === "completed" && (
-                          <Badge className={`text-[9px] px-1 py-0 ${
-                            (reportStatuses[item.id].metadata as Record<string, unknown>)?.isClean
-                              ? "bg-green-100 text-green-700"
-                              : "bg-red-100 text-red-700"
-                          }`}>
-                            {(reportStatuses[item.id].metadata as Record<string, unknown>)?.isClean ? "Clear" : "Flagged"}
-                          </Badge>
-                        )}
                         {item.status === "missing" ? (
-                          <>
-                            {crsConfigured && item.itemKey in CRS_ITEM_KEYS && onCrsOrder ? (
+                          <div className="flex items-center gap-1">
+                            {CRS_ITEMS[item.itemKey] && dealId && onCRSOrder && (
                               <Button
-                                variant="outline"
+                                variant="default"
                                 size="sm"
-                                className="h-6 text-[10px] px-2 border-blue-300 text-blue-700 hover:bg-blue-50"
-                                disabled={crsOrderingId === item.id}
-                                onClick={() => onCrsOrder(item.id, item.itemKey)}
+                                className="h-6 text-[10px] px-2"
+                                disabled={crsLoading === item.id}
+                                onClick={async () => {
+                                  setCrsLoading(item.id);
+                                  setCrsError(null);
+                                  try {
+                                    await onCRSOrder(item.id, CRS_ITEMS[item.itemKey].product);
+                                  } catch (e) {
+                                    setCrsError(e instanceof Error ? e.message : String(e));
+                                  } finally {
+                                    setCrsLoading(null);
+                                  }
+                                }}
                               >
-                                {crsOrderingId === item.id ? (
+                                {crsLoading === item.id ? (
                                   <Loader2 className="w-3 h-3 mr-1 animate-spin" />
                                 ) : (
                                   <Zap className="w-3 h-3 mr-1" />
                                 )}
-                                {crsOrderingId === item.id ? "Ordering..." : "Order via CRS"}
-                              </Button>
-                            ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-6 text-[10px] px-2"
-                                onClick={() => {
-                                  setOrderingId(item.id);
-                                  setOrderVendor("");
-                                  setOrderNotes("");
-                                }}
-                              >
-                                <ShoppingCart className="w-3 h-3 mr-1" />
-                                Order
+                                {CRS_ITEMS[item.itemKey].label}
                               </Button>
                             )}
-                          </>
-                        ) : item.status === "ordered" && item.itemKey === "background_check" && reportStatuses[item.id] && onCrsCheckStatus ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-6 text-[10px] px-2"
-                            onClick={() => onCrsCheckStatus(reportStatuses[item.id].id)}
-                          >
-                            <RefreshCw className="w-3 h-3 mr-1" />
-                            Check Status
-                          </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 text-[10px] px-2"
+                              onClick={() => {
+                                setOrderingId(item.id);
+                                setOrderVendor("");
+                                setOrderNotes("");
+                              }}
+                            >
+                              <ShoppingCart className="w-3 h-3 mr-1" />
+                              Order
+                            </Button>
+                          </div>
                         ) : (
                           <Select
                             value={item.status}
@@ -340,6 +301,12 @@ export function InternalChecklistPanel({
                         >
                           Cancel
                         </Button>
+                      </div>
+                    )}
+
+                    {crsError && (crsLoading === item.id || orderingId === item.id) && (
+                      <div className="mt-1 ml-6 text-[10px] text-red-500">
+                        {crsError}
                       </div>
                     )}
 

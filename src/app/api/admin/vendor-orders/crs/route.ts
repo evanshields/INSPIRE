@@ -1,0 +1,278 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getAuthUser } from "@/lib/db/admin-auth";
+import { db } from "@/lib/db";
+import {
+  deals,
+  fullApplications,
+  preapprovalApplications,
+  checklistItems,
+} from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
+import { decrypt } from "@/lib/encryption";
+import { logActivity } from "@/lib/db/audit";
+import {
+  pullTriMergeCredit,
+  pullCriminalReport,
+  pullEvictionReport,
+  pullOFACSearch,
+  pullLienJudgmentSearch,
+  type CRSBorrowerInfo,
+} from "@/lib/crs-credit";
+
+// Map checklist item keys to CRS product types
+const PRODUCT_MAP: Record<string, string> = {
+  credit_report: "tri_merge_credit",
+  background_check: "criminal_and_eviction",
+};
+
+// Additional standalone products that can be ordered
+const STANDALONE_PRODUCTS = [
+  "tri_merge_credit",
+  "criminal",
+  "eviction",
+  "ofac",
+  "lien_judgment",
+] as const;
+
+type Product = (typeof STANDALONE_PRODUCTS)[number] | "criminal_and_eviction";
+
+export async function POST(request: NextRequest) {
+  const user = await getAuthUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = await request.json();
+    const { dealId, checklistItemId, product: explicitProduct } = body as {
+      dealId: string;
+      checklistItemId?: string;
+      product?: Product;
+    };
+
+    if (!dealId) {
+      return NextResponse.json({ error: "dealId is required" }, { status: 400 });
+    }
+
+    // Look up deal
+    const [deal] = await db.select().from(deals).where(eq(deals.id, dealId));
+    if (!deal) {
+      return NextResponse.json({ error: "Deal not found" }, { status: 404 });
+    }
+
+    // Resolve borrower info from the application chain
+    const borrower = await resolveBorrowerInfo(deal);
+    if (!borrower) {
+      return NextResponse.json(
+        { error: "Could not resolve borrower info. Ensure the application has a primary guarantor with name, SSN, DOB, and address." },
+        { status: 400 }
+      );
+    }
+
+    // Determine which product to order
+    let product = explicitProduct;
+    let checklistItem: typeof checklistItems.$inferSelect | undefined;
+
+    if (checklistItemId) {
+      const [item] = await db
+        .select()
+        .from(checklistItems)
+        .where(eq(checklistItems.id, checklistItemId));
+      if (!item) {
+        return NextResponse.json({ error: "Checklist item not found" }, { status: 404 });
+      }
+      checklistItem = item;
+      product = product || (PRODUCT_MAP[item.itemKey] as Product);
+    }
+
+    if (!product) {
+      return NextResponse.json(
+        { error: "Could not determine product type. Provide product or valid checklistItemId." },
+        { status: 400 }
+      );
+    }
+
+    // Execute the order
+    const results = await executeOrder(product, borrower);
+
+    // Update checklist item(s) if applicable
+    const now = new Date();
+    if (checklistItem) {
+      await db
+        .update(checklistItems)
+        .set({
+          status: "ordered",
+          vendorName: "CRS Credit",
+          vendorNotes: summarizeResults(results),
+          orderedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(checklistItems.id, checklistItem.id));
+
+      logActivity({
+        applicationId: dealId,
+        activityType: "checklist_item_updated",
+        description: `Ordered via CRS API: ${checklistItem.label}`,
+        newValue: {
+          itemKey: checklistItem.itemKey,
+          status: "ordered",
+          vendorName: "CRS Credit",
+          product,
+          results: summarizeResults(results),
+        },
+        performedBy: user.email,
+        performedByName:
+          [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+      }).catch(() => {});
+    }
+
+    return NextResponse.json({
+      success: true,
+      product,
+      borrowerName: `${borrower.firstName} ${borrower.lastName}`,
+      results,
+    });
+  } catch (error) {
+    console.error("CRS order error:", error);
+    return NextResponse.json(
+      { error: `CRS order failed: ${error instanceof Error ? error.message : String(error)}` },
+      { status: 500 }
+    );
+  }
+}
+
+// ─── Resolve borrower info from deal's linked applications ───────────────────
+
+async function resolveBorrowerInfo(
+  deal: typeof deals.$inferSelect
+): Promise<CRSBorrowerInfo | null> {
+  // Try full application first (most complete data)
+  if (deal.fullAppId) {
+    const [fa] = await db
+      .select()
+      .from(fullApplications)
+      .where(eq(fullApplications.id, deal.fullAppId));
+
+    if (fa?.primaryGuarantor) {
+      const g = fa.primaryGuarantor as Record<string, string>;
+      if (g.firstName && g.lastName && g.ssn) {
+        let ssn = g.ssn;
+        try {
+          ssn = decrypt(ssn);
+        } catch {
+          // May already be plaintext in dev
+        }
+
+        return {
+          firstName: g.firstName,
+          middleName: g.middleName || undefined,
+          lastName: g.lastName,
+          ssn: ssn.replace(/\D/g, ""),
+          dob: g.dob || g.dateOfBirth || "",
+          street1: g.address || g.street1 || "",
+          street2: g.address2 || g.street2 || undefined,
+          city: g.city || "",
+          state: g.state || "",
+          zip: g.zip || g.zipCode || "",
+        };
+      }
+    }
+  }
+
+  // Try prequal application
+  if (deal.prequalId) {
+    const [pa] = await db
+      .select()
+      .from(preapprovalApplications)
+      .where(eq(preapprovalApplications.id, deal.prequalId));
+
+    if (pa?.guarantors) {
+      const guarantors = pa.guarantors as Record<string, string>[];
+      const g = guarantors?.[0];
+      if (g?.firstName && g?.lastName && g?.ssn) {
+        let ssn = g.ssn;
+        try {
+          ssn = decrypt(ssn);
+        } catch {}
+
+        return {
+          firstName: g.firstName,
+          middleName: g.middleName || undefined,
+          lastName: g.lastName,
+          ssn: ssn.replace(/\D/g, ""),
+          dob: g.dob || g.dateOfBirth || "",
+          street1: g.address || g.street1 || "",
+          city: g.city || "",
+          state: g.state || "",
+          zip: g.zip || g.zipCode || "",
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+// ─── Execute CRS orders ─────────────────────────────────────────────────────
+
+async function executeOrder(product: Product, borrower: CRSBorrowerInfo) {
+  switch (product) {
+    case "tri_merge_credit": {
+      const triMerge = await pullTriMergeCredit(borrower);
+      return {
+        type: "tri_merge_credit",
+        equifax: { success: triMerge.equifax.success, requestId: triMerge.equifax.requestId, error: triMerge.equifax.error },
+        experian: { success: triMerge.experian.success, requestId: triMerge.experian.requestId, error: triMerge.experian.error },
+        transunion: { success: triMerge.transunion.success, requestId: triMerge.transunion.requestId, error: triMerge.transunion.error },
+      };
+    }
+
+    case "criminal":
+      return { type: "criminal", ...(await pullCriminalReport(borrower)) };
+
+    case "eviction":
+      return { type: "eviction", ...(await pullEvictionReport(borrower)) };
+
+    case "criminal_and_eviction": {
+      const [criminal, eviction] = await Promise.all([
+        pullCriminalReport(borrower),
+        pullEvictionReport(borrower),
+      ]);
+      return {
+        type: "criminal_and_eviction",
+        criminal: { success: criminal.success, error: criminal.error },
+        eviction: { success: eviction.success, error: eviction.error },
+      };
+    }
+
+    case "ofac":
+      return { type: "ofac", ...(await pullOFACSearch(borrower)) };
+
+    case "lien_judgment":
+      return { type: "lien_judgment", ...(await pullLienJudgmentSearch(borrower)) };
+
+    default:
+      throw new Error(`Unknown product: ${product}`);
+  }
+}
+
+// ─── Summarize results for vendor notes ──────────────────────────────────────
+
+function summarizeResults(results: Record<string, unknown>): string {
+  const type = results.type as string;
+  if (type === "tri_merge_credit") {
+    const bureaus = ["equifax", "experian", "transunion"] as const;
+    const statuses = bureaus.map((b) => {
+      const r = results[b] as { success: boolean; requestId?: string } | undefined;
+      return `${b.charAt(0).toUpperCase() + b.slice(1)}: ${r?.success ? `OK (${r.requestId || "done"})` : "FAILED"}`;
+    });
+    return statuses.join(", ");
+  }
+  if (type === "criminal_and_eviction") {
+    const c = results.criminal as { success: boolean } | undefined;
+    const e = results.eviction as { success: boolean } | undefined;
+    return `Criminal: ${c?.success ? "OK" : "FAILED"}, Eviction: ${e?.success ? "OK" : "FAILED"}`;
+  }
+  const success = results.success as boolean;
+  return success ? "Completed" : `Failed: ${results.error || "unknown"}`;
+}
