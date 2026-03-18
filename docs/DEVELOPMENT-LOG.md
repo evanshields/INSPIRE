@@ -4,7 +4,7 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
-## 2026-03-18 (Session 9) — Report Extraction, Dashboard Cards & Branded PDF Reports
+## 2026-03-18 (Session 9) — Report Extraction, Dashboard Cards, Branded PDFs & Application Flow Redesign
 
 **Built by:** Todd + Claude Code
 
@@ -24,7 +24,14 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 - Real CRS logo PNG from vendor, cached as base64 at runtime
 - PDFs auto-generated during order flow and uploaded to Drive alongside JSON
 
-### PRs: #23 (extraction + dashboard), #24 (branded PDFs)
+### Application Flow Redesign
+- Quick App expanded from 7 to 9 conditional steps by loan type (F&F/GU: budget+ARV, Bridge: ARV, DSCR: rent/insurance/HOA)
+- Pre-approval step added: SSN (encrypted), DOB, address → instant approve/review/not approved decision
+- PreQual tier removed entirely — flow is now Quick App → Pre-Approval → Full App
+- All borrower CTAs: "Pre-Approved" → "Pre-Qualified"
+- Full App prefill updated to map all new Quick App fields directly
+
+### PRs: #23 (extraction + dashboard), #24 (branded PDFs), #25 (Quick App + PreQual removal)
 
 ---
 

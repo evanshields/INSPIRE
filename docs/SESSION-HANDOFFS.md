@@ -4,6 +4,99 @@ Full handoff summaries from each build session. Newest first. These are designed
 
 ---
 
+## Session Handoff — 2026-03-18 (Session 9, continued)
+
+### What Was Completed This Session (Part 2)
+
+**Quick App Redesign (PR #25)**
+- Expanded from 7 fixed steps to 7-9 conditional steps based on loan type
+  - Fix & Flip / Ground-Up: contact → loan type → state → value+financing → construction budget → ARV → experience → credit score → timeline (9 steps)
+  - Bridge: same but skips construction budget (8 steps)
+  - DSCR Rental: same but replaces budget/ARV with monthly rent + insurance + HOA (8 steps)
+  - Not Sure: skips all product-specific steps (7 steps)
+- Combined property value + financing into single step
+- Credit score range now a required step (card select with ranges)
+- Light scoring on submit (`scoreQuickApp`) — max 80 pts from loan amount, LTV, credit, experience
+- Decision thresholds: >=50 pre_qualified, 25-49 needs_review, <25 outside_programs
+
+**Pre-Approval Step (PR #25)**
+- Post-submission form collects SSN (encrypted at rest), DOB, home address
+- Rescores and shows instant decision: Pre-Approved (green) / In Review (amber) / Not Approved (red)
+- If approved → "Continue to Full Application" CTA
+- If in review → "We'll contact you within 24 hours" + can still start full app
+- SSN formatted as XXX-XX-XXXX, encrypted via `encrypt()` before DB storage
+
+**PreQual Tier Removed (PR #25)**
+- Deleted `/prequal` page and `/prequal/thank-you` page
+- Deleted `/api/preapproval/` borrower API routes (start, PATCH, submit)
+- Kept admin-facing prequal routes for viewing existing applications in dashboard
+- Updated middleware to remove `/prequal` from borrower whitelist
+- All nav links: `/prequal` → `/apply` or `/application`
+
+**CTA Language Changes (PR #25)**
+- All borrower-facing "Get Pre-Approved" → "Get Pre-Qualified"
+- Hero section, Loan Calculator, Loan Products buttons updated
+- Quick App header: "Pre-Qualification in 3 Minutes"
+- "Pre-Approved" reserved for after full application review
+
+**Full App Prefill Updated (PR #25)**
+- Quick App → Full App prefill now maps: ARV, construction budget, credit score range, experience level, SSN (encrypted), DOB, guarantor home address
+- No more PreQual intermediary — Quick App goes directly to Full App
+
+### Key Technical Details
+- Quick App steps are dynamic: `getStepsForLoanType(loanType)` returns array of step IDs, `stepIndex` maps to the correct step content
+- `scoreQuickApp()` in `src/lib/scoring.ts` — lighter version (4 factors, max 80 pts) vs full `scoreApplication()` (6 factors, max 115 pts)
+- SSN encrypted via `encrypt()` from `src/lib/encryption.ts` — same module used for full app SSNs
+- New DB columns on quick_applications: `arv`, `constructionBudget`, `estimatedInsurance`, `monthlyHoa`, `ssn`, `dob`, `guarantorAddress`, `guarantorCity`, `guarantorState`, `guarantorZip`, `preApprovalDecision`
+- PreQual admin routes (`/api/admin/preapproval/`) still exist for viewing historical prequal applications
+- `preapprovalApplications` table kept in schema for historical data
+
+### Current State
+- **Branch:** `main` (up to date)
+- **PRs merged this session:** #23 (extraction + dashboard), #24 (branded PDFs), #25 (Quick App redesign + PreQual removal)
+- **Application flow:** Quick App (7-9 steps) → Pre-Approval (SSN/DOB/address) → Full Application
+- **CRS sandbox:** Active and working
+- **Vercel:** Production deployed from merged PRs
+- **Admin login (localhost):** todd@usdvcapital.com / inspire2026
+
+### What Might Come Next
+- Test the new Quick App flow on production across all 5 loan types
+- Switch to CRS production credentials
+- Credit report PDFs from production CRS (sandbox doesn't generate custom PDFs)
+- Quote Generation & Term Sheets (Phase 4)
+- Email with application access link after pre-approval (mentioned but not yet implemented)
+- Batch ordering: order all background checks for a deal with one click
+- Full App question review/refinement per loan type
+
+### Files Changed (Session 9 Part 2)
+
+**New files:**
+- `src/app/api/quick-apply/[id]/pre-approve/route.ts` — Pre-approval endpoint (encrypts SSN, rescores)
+
+**Deleted files:**
+- `src/app/(public)/prequal/page.tsx` — PreQual wizard
+- `src/app/(public)/prequal/thank-you/page.tsx` — PreQual thank-you
+- `src/app/api/preapproval/route.ts` — PreQual list API
+- `src/app/api/preapproval/start/route.ts` — PreQual start API
+- `src/app/api/preapproval/[id]/route.ts` — PreQual PATCH API
+- `src/app/api/preapproval/[id]/submit/route.ts` — PreQual submit API
+
+**Modified files:**
+- `src/app/(public)/apply/page.tsx` — Complete rewrite: conditional steps, pre-approval section
+- `src/app/api/quick-apply/route.ts` — New fields, light scoring
+- `src/lib/db/schema.ts` — New columns: arv, constructionBudget, ssn, dob, guarantor address fields, preApprovalDecision
+- `src/lib/scoring.ts` — Added `scoreQuickApp()` function
+- `src/middleware.ts` — Removed /prequal from borrower whitelist
+- `src/app/(public)/page.tsx` — PreQual link → Full Application link
+- `src/app/(public)/my-applications/page.tsx` — PreQual link → Full Application link
+- `src/app/(public)/schedule-call/page.tsx` — PreQual link → /apply
+- `src/app/api/full-application/prefill/route.ts` — Maps new Quick App fields (ARV, budget, credit, SSN, DOB, address)
+- `src/components/borrow/HeroSection.tsx` — "Pre-Approved" → "Pre-Qualified"
+- `src/components/borrow/LoanCalculator.tsx` — "Pre-Approved" → "Pre-Qualified"
+- `src/components/borrow/LoanProducts.tsx` — "Pre-Approved" → "Pre-Qualified"
+
+---
+
 ## Session Handoff — 2026-03-18 (Session 9)
 
 ### What Was Completed This Session
