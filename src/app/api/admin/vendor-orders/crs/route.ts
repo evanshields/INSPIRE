@@ -6,10 +6,13 @@ import {
   fullApplications,
   preapprovalApplications,
   checklistItems,
+  vendorReports,
+  documents,
 } from "@/lib/db/schema";
 import { eq, or } from "drizzle-orm";
 import { decrypt } from "@/lib/encryption";
 import { logActivity } from "@/lib/db/audit";
+import { ensureDealFolder, uploadFileToDrive } from "@/lib/google-drive";
 import {
   pullTriMergeCredit,
   pullCriminalReport,
@@ -136,16 +139,90 @@ export async function POST(request: NextRequest) {
     // Execute the order
     const results = await executeOrder(product, borrower, propertyAddress);
 
-    // Update checklist item(s) if applicable
     const now = new Date();
+    const borrowerName = `${borrower.firstName} ${borrower.lastName}`;
+    const userName = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
+    const resultSummary = summarizeResults(results);
+    let vendorReportId: string | undefined;
+
+    // Persist results in vendorReports table
+    try {
+      const [report] = await db.insert(vendorReports).values({
+        dealId: deal?.id || dealId,
+        checklistItemId: checklistItem?.id || "",
+        reportType: product,
+        vendorName: "CRS Credit",
+        requestPayload: { borrowerName, product, dealId },
+        responsePayload: results,
+        status: "completed",
+        metadata: extractMetadata(results),
+        requestedBy: user.email,
+        requestedByName: userName,
+        completedAt: now,
+      }).returning();
+      vendorReportId = report.id;
+    } catch (err) {
+      console.error("Failed to save vendor report:", err);
+    }
+
+    // Upload results as JSON to Google Drive
+    let driveDocId: string | undefined;
+    try {
+      const effectiveDealId = deal?.id || dealId;
+      const { subfolders } = await ensureDealFolder(effectiveDealId, deal?.propertyAddress || undefined);
+      const folderId = subfolders["03_Third_Party_Reports"];
+      if (folderId) {
+        const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
+        const fileName = `CRS_${product}_${borrower.lastName}_${dateStr}.json`;
+        const fileBuffer = Buffer.from(JSON.stringify(results, null, 2));
+
+        const { fileId, webViewLink } = await uploadFileToDrive({
+          folderId,
+          fileName,
+          mimeType: "application/json",
+          fileBuffer,
+        });
+
+        // Insert document record
+        const [doc] = await db.insert(documents).values({
+          dealId: effectiveDealId,
+          dealType: "full",
+          filename: fileName,
+          originalFilename: fileName,
+          category: "third_party_other",
+          documentType: `crs_${product}`,
+          mimeType: "application/json",
+          fileSize: fileBuffer.length,
+          driveFileId: fileId,
+          fileUrl: webViewLink,
+          uploadedBy: user.email,
+          uploadMethod: "api",
+          status: "approved",
+        }).returning();
+        driveDocId = doc.id;
+
+        // Link Drive doc to vendor report
+        if (vendorReportId && driveDocId) {
+          await db.update(vendorReports)
+            .set({ pdfDocumentId: driveDocId })
+            .where(eq(vendorReports.id, vendorReportId));
+        }
+      }
+    } catch (err) {
+      console.error("Failed to upload CRS report to Drive:", err);
+    }
+
+    // Update checklist item
     if (checklistItem) {
       await db
         .update(checklistItems)
         .set({
-          status: "ordered",
+          status: "received",
           vendorName: "CRS Credit",
-          vendorNotes: summarizeResults(results),
+          vendorNotes: resultSummary,
           orderedAt: now,
+          receivedAt: now,
+          documentId: driveDocId || null,
           updatedAt: now,
         })
         .where(eq(checklistItems.id, checklistItem.id));
@@ -153,24 +230,25 @@ export async function POST(request: NextRequest) {
       logActivity({
         applicationId: dealId,
         activityType: "checklist_item_updated",
-        description: `Ordered via CRS API: ${checklistItem.label}`,
+        description: `CRS report received: ${checklistItem.label}`,
         newValue: {
           itemKey: checklistItem.itemKey,
-          status: "ordered",
+          status: "received",
           vendorName: "CRS Credit",
           product,
-          results: summarizeResults(results),
+          results: resultSummary,
+          vendorReportId,
         },
         performedBy: user.email,
-        performedByName:
-          [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email,
+        performedByName: userName,
       }).catch(() => {});
     }
 
     return NextResponse.json({
       success: true,
       product,
-      borrowerName: `${borrower.firstName} ${borrower.lastName}`,
+      borrowerName,
+      vendorReportId,
       results,
     });
   } catch (error) {
@@ -345,6 +423,33 @@ async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propert
 }
 
 // ─── Summarize results for vendor notes ──────────────────────────────────────
+
+function extractMetadata(results: Record<string, unknown>): Record<string, unknown> {
+  const type = results.type as string;
+  const meta: Record<string, unknown> = { type };
+
+  if (type === "tri_merge_credit") {
+    for (const bureau of ["equifax", "experian", "transunion"]) {
+      const r = results[bureau] as { success: boolean; requestId?: string } | undefined;
+      if (r) meta[bureau] = { success: r.success, requestId: r.requestId };
+    }
+  } else if (type === "criminal_and_eviction") {
+    meta.criminal = { success: (results.criminal as { success: boolean })?.success };
+    meta.eviction = { success: (results.eviction as { success: boolean })?.success };
+  } else if (type === "ofac" || type === "global_watchlist") {
+    const data = results.data as { response?: { recordCount?: number } } | undefined;
+    meta.recordCount = data?.response?.recordCount ?? 0;
+    meta.success = results.success;
+  } else if (type === "bankruptcy") {
+    const data = results.data as { response?: { recordCount?: number } } | undefined;
+    meta.recordCount = data?.response?.recordCount ?? 0;
+    meta.success = results.success;
+  } else {
+    meta.success = results.success;
+  }
+
+  return meta;
+}
 
 function summarizeResults(results: Record<string, unknown>): string {
   const type = results.type as string;

@@ -26,6 +26,7 @@ import { UploadTokenManager } from "./upload-token-manager";
 import { ChecklistSummaryBar } from "./checklist-summary-bar";
 import { BorrowerChecklistPanel } from "./borrower-checklist-panel";
 import { InternalChecklistPanel } from "./internal-checklist-panel";
+import { VendorReportViewer } from "./vendor-report-viewer";
 import { RequestDocumentsDialog } from "./request-documents-dialog";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -1373,6 +1374,33 @@ function DocumentsTabContent({
     (i) => i.status === "missing" || i.status === "requested"
   );
 
+  const handleUploadForItem = async (itemId: string, category: string | null, file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("dealId", dealId);
+    formData.append("dealType", dealType);
+    if (category) formData.append("category", category);
+
+    const res = await fetch("/api/admin/documents/upload", {
+      method: "POST",
+      credentials: "include",
+      body: formData,
+    });
+
+    const json = await res.json();
+    if (!res.ok) throw new Error(json.error || "Upload failed");
+
+    // Link document to checklist item and mark received
+    await fetch(`/api/admin/checklist/${itemId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status: "received", documentId: json.document?.id }),
+    });
+
+    fetchChecklist();
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -1388,27 +1416,43 @@ function DocumentsTabContent({
         onRequestDocuments={() => setShowRequestDialog(true)}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <BorrowerChecklistPanel
-          items={borrowerItems}
-          onUpdateStatus={handleUpdateStatus}
-          onAddItem={(label) => handleAddItem(label, "borrower")}
-        />
-        <InternalChecklistPanel
-          items={internalItems}
-          dealId={dealId}
-          onUpdateStatus={handleUpdateStatus}
-          onOrder={handleOrder}
-          onCRSOrder={handleCRSOrder}
-          onAddItem={(label) => handleAddItem(label, "internal")}
-        />
-      </div>
+      <Tabs defaultValue="borrower-docs">
+        <TabsList className="w-max h-auto p-1">
+          <TabsTrigger value="borrower-docs" className="flex-none text-xs">
+            Borrower Documents
+          </TabsTrigger>
+          <TabsTrigger value="third-party" className="flex-none text-xs">
+            3rd Party Reports
+          </TabsTrigger>
+        </TabsList>
 
-      <DocumentUpload dealId={dealId} dealType={dealType} onUploaded={() => fetchChecklist()} />
-      <DocumentList dealId={dealId} />
-      <div className="border-t border-border pt-6">
-        <UploadTokenManager dealId={dealId} dealType={dealType} />
-      </div>
+        <TabsContent value="borrower-docs" className="mt-4 space-y-6">
+          <BorrowerChecklistPanel
+            items={borrowerItems}
+            onUpdateStatus={handleUpdateStatus}
+            onAddItem={(label) => handleAddItem(label, "borrower")}
+            onUploadForItem={handleUploadForItem}
+          />
+          <DocumentUpload dealId={dealId} dealType={dealType} onUploaded={() => fetchChecklist()} />
+          <DocumentList dealId={dealId} />
+          <div className="border-t border-border pt-6">
+            <UploadTokenManager dealId={dealId} dealType={dealType} />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="third-party" className="mt-4 space-y-6">
+          <InternalChecklistPanel
+            items={internalItems}
+            dealId={dealId}
+            onUpdateStatus={handleUpdateStatus}
+            onOrder={handleOrder}
+            onCRSOrder={handleCRSOrder}
+            onAddItem={(label) => handleAddItem(label, "internal")}
+            onUploadForItem={handleUploadForItem}
+          />
+          <VendorReportViewer dealId={dealId} />
+        </TabsContent>
+      </Tabs>
 
       <RequestDocumentsDialog
         dealId={dealId}

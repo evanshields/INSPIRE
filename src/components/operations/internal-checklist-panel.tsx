@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   CheckCircle,
   Circle,
@@ -11,6 +11,7 @@ import {
   Plus,
   Zap,
   Loader2,
+  Upload,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,6 +101,7 @@ export function InternalChecklistPanel({
   onOrder,
   onCRSOrder,
   onAddItem,
+  onUploadForItem,
 }: {
   items: ChecklistItemData[];
   dealId?: string;
@@ -107,6 +109,7 @@ export function InternalChecklistPanel({
   onOrder: (id: string, vendorName: string, vendorNotes?: string) => void;
   onCRSOrder?: (itemId: string, product: string) => Promise<void>;
   onAddItem: (label: string) => void;
+  onUploadForItem?: (itemId: string, category: string | null, file: File) => Promise<void>;
 }) {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [orderingId, setOrderingId] = useState<string | null>(null);
@@ -115,6 +118,8 @@ export function InternalChecklistPanel({
   const [showAddForm, setShowAddForm] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
   const [crsLoading, setCrsLoading] = useState<string | null>(null);
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [crsError, setCrsError] = useState<Record<string, string>>({});
 
   // Group items
@@ -257,21 +262,55 @@ export function InternalChecklistPanel({
                             </Button>
                           </div>
                         ) : (
-                          <Select
-                            value={item.status}
-                            onValueChange={(v) => v && onUpdateStatus(item.id, v)}
-                          >
-                            <SelectTrigger className="h-6 w-24 text-[10px] border-border/50">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {STATUS_OPTIONS.map((opt) => (
-                                <SelectItem key={opt.value} value={opt.value} className="text-xs">
-                                  {opt.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1">
+                            {onUploadForItem && (
+                              <>
+                                <input
+                                  type="file"
+                                  className="hidden"
+                                  ref={(el) => { fileInputRefs.current[item.id] = el; }}
+                                  accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.json"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    setUploadingId(item.id);
+                                    try {
+                                      await onUploadForItem(item.id, item.category, file);
+                                    } catch {}
+                                    setUploadingId(null);
+                                    if (fileInputRefs.current[item.id]) fileInputRefs.current[item.id]!.value = "";
+                                  }}
+                                />
+                                <button
+                                  onClick={() => fileInputRefs.current[item.id]?.click()}
+                                  className="p-1 rounded hover:bg-muted transition-colors"
+                                  title="Upload file"
+                                  disabled={uploadingId === item.id}
+                                >
+                                  {uploadingId === item.id ? (
+                                    <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                                  ) : (
+                                    <Upload className="w-3 h-3 text-muted-foreground" />
+                                  )}
+                                </button>
+                              </>
+                            )}
+                            <Select
+                              value={item.status}
+                              onValueChange={(v) => v && onUpdateStatus(item.id, v)}
+                            >
+                              <SelectTrigger className="h-6 w-24 text-[10px] border-border/50">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {STATUS_OPTIONS.map((opt) => (
+                                  <SelectItem key={opt.value} value={opt.value} className="text-xs">
+                                    {opt.label}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
                         )}
                       </div>
                     </div>

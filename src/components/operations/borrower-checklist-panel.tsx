@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRef } from "react";
 import {
   CheckCircle,
   Circle,
@@ -10,6 +11,8 @@ import {
   AlertTriangle,
   FileText,
   Plus,
+  Upload,
+  Loader2,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,10 +85,12 @@ export function BorrowerChecklistPanel({
   items,
   onUpdateStatus,
   onAddItem,
+  onUploadForItem,
 }: {
   items: ChecklistItemData[];
   onUpdateStatus: (id: string, status: string) => void;
   onAddItem: (label: string) => void;
+  onUploadForItem?: (itemId: string, category: string | null, file: File) => Promise<void>;
 }) {
   // Group items
   const groups: Record<string, ChecklistItemData[]> = {};
@@ -97,6 +102,8 @@ export function BorrowerChecklistPanel({
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [showAddForm, setShowAddForm] = useState(false);
   const [newItemLabel, setNewItemLabel] = useState("");
+  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const toggleGroup = (group: string) => {
     setCollapsed((prev) => ({ ...prev, [group]: !prev[group] }));
@@ -183,6 +190,38 @@ export function BorrowerChecklistPanel({
 
                     <div className="flex items-center gap-1.5 shrink-0">
                       <CurrencyBadge item={item} />
+                      {onUploadForItem && (
+                        <>
+                          <input
+                            type="file"
+                            className="hidden"
+                            ref={(el) => { fileInputRefs.current[item.id] = el; }}
+                            accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingId(item.id);
+                              try {
+                                await onUploadForItem(item.id, item.category, file);
+                              } catch {}
+                              setUploadingId(null);
+                              if (fileInputRefs.current[item.id]) fileInputRefs.current[item.id]!.value = "";
+                            }}
+                          />
+                          <button
+                            onClick={() => fileInputRefs.current[item.id]?.click()}
+                            className="p-1 rounded hover:bg-muted transition-colors"
+                            title="Upload file"
+                            disabled={uploadingId === item.id}
+                          >
+                            {uploadingId === item.id ? (
+                              <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                            ) : (
+                              <Upload className="w-3 h-3 text-muted-foreground" />
+                            )}
+                          </button>
+                        </>
+                      )}
                       <Select
                         value={item.status}
                         onValueChange={(v) => v && onUpdateStatus(item.id, v)}
