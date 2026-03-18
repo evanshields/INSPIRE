@@ -4,6 +4,30 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-18 (Session 9) — Report Extraction, Dashboard Cards & Branded PDF Reports
+
+**Built by:** Todd + Claude Code
+
+### Data Extraction & Dashboard
+- Built 10 CRS product extractors pulling structured data (scores, hits, amounts) from raw JSON
+- Added `creditScores` and `backgroundFlags` JSONB columns to deals table, auto-populated on orders
+- CreditScoreSummary component with 3-bureau gauges, qualifying middle score highlighted
+- BackgroundCheckSummary with pass/warn/flag status per check type
+- VendorReportViewer redesigned: formatted cards replace raw JSON, "Show Raw JSON" toggle
+- PitchPoint PDFs extracted from base64 and stored in Drive
+- Drive links open directly to files
+
+### Branded PDF Generation
+- Added `@react-pdf/renderer` for server-side PDF generation (Vercel-compatible)
+- Criminal & Eviction: CRS-branded layout matching native CRS report format
+- OFAC, Watchlist, Bankruptcy, Liens: CRS logo + "Powered by LexisNexis" branding
+- Real CRS logo PNG from vendor, cached as base64 at runtime
+- PDFs auto-generated during order flow and uploaded to Drive alongside JSON
+
+### PRs: #23 (extraction + dashboard), #24 (branded PDFs)
+
+---
+
 ## 2026-03-18 (Session 8) — Full CRS Product Suite, Checklist Redesign & Report Persistence
 
 **Built by:** Todd + Claude Code

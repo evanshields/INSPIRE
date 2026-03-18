@@ -33,6 +33,7 @@ import {
   type CRSPropertyAddress,
 } from "@/lib/crs-credit";
 import { extractReportData, buildCreditScores, type CreditScoreExtract } from "@/lib/crs-extractors";
+import { generateBackgroundReport, isBackgroundProduct, type BackgroundProductType } from "@/lib/pdf/generate";
 
 // Map checklist item keys to CRS product types
 const PRODUCT_MAP: Record<string, string> = {
@@ -249,6 +250,53 @@ export async function POST(request: NextRequest) {
               status: "approved",
             }).returning();
             pdfDriveDocId = doc.id;
+          }
+        }
+
+        // Generate branded PDF for background check products
+        if (isBackgroundProduct(product)) {
+          try {
+            const maskedSSN = borrower.ssn ? `*****${borrower.ssn.slice(-4)}` : "*****";
+            const address = borrower.street1
+              ? `${borrower.street1}, ${borrower.city}, ${borrower.state} ${borrower.zip}`.toUpperCase()
+              : undefined;
+            const pdfBuffer = await generateBackgroundReport(
+              product as BackgroundProductType,
+              extracted.extract,
+              {
+                subjectName: borrowerName,
+                dealId: effectiveDealId,
+                reportDate: now.toISOString(),
+                maskedSSN,
+                address,
+                orderedBy: userName,
+              },
+            );
+            const pdfFileName = `CRS_${product}_${borrower.lastName}_${dateStr}.pdf`;
+            const { fileId, webViewLink } = await uploadFileToDrive({
+              folderId,
+              fileName: pdfFileName,
+              mimeType: "application/pdf",
+              fileBuffer: pdfBuffer,
+            });
+            const [doc] = await db.insert(documents).values({
+              dealId: effectiveDealId,
+              dealType: "full",
+              filename: pdfFileName,
+              originalFilename: pdfFileName,
+              category: "third_party_other",
+              documentType: `crs_${product}`,
+              mimeType: "application/pdf",
+              fileSize: pdfBuffer.byteLength,
+              driveFileId: fileId,
+              fileUrl: webViewLink,
+              uploadedBy: user.email,
+              uploadMethod: "api",
+              status: "approved",
+            }).returning();
+            pdfDriveDocId = doc.id;
+          } catch (pdfErr) {
+            console.error(`Failed to generate ${product} PDF:`, pdfErr);
           }
         }
 

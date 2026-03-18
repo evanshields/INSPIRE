@@ -4,6 +4,94 @@ Full handoff summaries from each build session. Newest first. These are designed
 
 ---
 
+## Session Handoff — 2026-03-18 (Session 9)
+
+### What Was Completed This Session
+
+**CRS Report Data Extraction & Dashboard Cards (PR #23)**
+- Built 10 product-specific data extractors (`src/lib/crs-extractors.ts`) that pull structured fields from raw CRS JSON: credit scores, tradeline counts, hit counts, match scores, filing details, lien amounts
+- Added `creditScores` and `backgroundFlags` JSONB columns to `deals` table — auto-populated on each CRS order
+- Middle credit score auto-calculated (the qualifying score investors use)
+- CreditScoreSummary component: 3-bureau gauge layout, qualifying score highlighted with ring + "Qualifying" badge, color-coded (green 740+, blue 670+, amber 580+, red <580), detail breakdown
+- BackgroundCheckSummary component: checklist-style card with clear/warn/flag icons, OFAC flagged as "Critical" when matches found
+- VendorReportViewer overhauled: formatted report cards per product type replacing raw JSON dump, "Show Raw JSON" toggle for power users, product-specific icons, PDF badge
+- PitchPoint PDFs extracted from embedded base64 in JSON responses and stored in Drive
+- Credit report PDF endpoint wired up (sandbox doesn't serve custom PDFs — will work in production)
+- Drive links now open directly to files instead of returning API JSON
+- New `GET /api/admin/pipeline/[id]` endpoint for deal data (supports both DEAL-xxx and USDV-FA-xxx)
+- Vendor reports API resolves app IDs → deal IDs automatically
+- Support for single-bureau credit pulls (equifax_credit, experian_credit, transunion_credit)
+
+**CRS-Branded PDF Reports (PR #24)**
+- Added `@react-pdf/renderer` for server-side PDF generation
+- All 6 background check products generate branded PDFs automatically during CRS order flow
+- Criminal & Eviction: CRS logo, info grid (File #, Applicant, Address, Date Ordered), section headers, green checkmark for clear results, CRS disclaimers — matches native CRS report format
+- OFAC, Global Watchlist, Bankruptcy: CRS logo + "Powered by LexisNexis" branding
+- Liens & Judgments: "RiskView™ Liens and Judgments Report" + LexisNexis branding with data tables
+- PDFs auto-uploaded to Google Drive `03_Third_Party_Reports` alongside JSON backups
+- Real CRS logo PNG (`public/assets/crs-logo.png`) cached as base64 at runtime
+
+**CRS Sandbox Re-enabled**
+- CRS sandbox account re-enabled (was disabled since Session 8)
+- All 10 products verified working against sandbox
+- Full end-to-end test: CRS API → extraction → PDF generation → Drive upload → DB persistence
+
+### Key Technical Details
+- Credit scores per bureau: Equifax stores score as `data.data.models[0].score` (number), Experian as `data.riskModel[0].score` (zero-padded string), TransUnion as `data.addOnProducts[].scoreModel.score.results` (string with sign prefix)
+- Middle score logic: sort 3 scores ascending, take index [1]. With 2 scores, take the lower. With 1, use it.
+- `@react-pdf/renderer` uses `renderToBuffer()` server-side — no browser/DOM needed, Vercel-compatible (~2MB bundle)
+- CRS logo loaded via `fs.readFileSync(path.join(process.cwd(), 'public/assets/crs-logo.png'))` and cached as base64 data URI
+- PitchPoint responses contain base64-encoded PDFs in `data.attachments.attachment[].document` where `contentType === "application/pdf"`
+- The `vendorReports.metadata` field now stores full extracted data (scores, hit counts, record details) instead of just success/fail flags
+- `deals.creditScores` shape: `{ equifax: 679, experian: 644, transunion: 543, middle: 644, equifaxDetails: {...}, pulledAt: "..." }`
+- `deals.backgroundFlags` shape: `{ criminal: { hitCount: 0, clear: true, pulledAt }, ofac: { matchCount: 1, clear: false, pulledAt }, ... }`
+
+### Current State
+- **Branch:** `main` (up to date after PRs #23 merged)
+- **PR pending:** #24 (branded PDF reports)
+- **CRS sandbox:** Active and working
+- **Build:** Vercel production deployed from PR #23
+- **All 10 test borrowers** have vendor reports, extracted data, and Drive files
+- **Admin login (localhost):** todd@usdvcapital.com / inspire2026
+
+### What Might Come Next
+- Switch to CRS production credentials
+- Credit report PDFs from production CRS (sandbox doesn't generate custom PDFs)
+- Quote Generation & Term Sheets (Phase 4)
+- Credit score display on pipeline cards / deal list for quick triage
+- Batch ordering: order all background checks for a deal with one click
+- Xactus 360 integration (second credit vendor)
+
+### Files Changed (Session 9)
+
+**New files:**
+- `src/lib/crs-extractors.ts` — 10 product-specific data extractors + middle score calculator
+- `src/lib/pdf/brand.ts` — USDV brand constants for PDFs
+- `src/lib/pdf/components.tsx` — USDV shared PDF components
+- `src/lib/pdf/crs-components.tsx` — CRS-branded shared PDF components (logo, header, info grid, disclaimers)
+- `src/lib/pdf/generate.ts` — Master PDF generation entry point
+- `src/lib/pdf/reports/criminal.tsx` — Criminal report template (CRS branded)
+- `src/lib/pdf/reports/eviction.tsx` — Eviction report template (CRS branded)
+- `src/lib/pdf/reports/ofac.tsx` — OFAC screening template (CRS/LexisNexis branded)
+- `src/lib/pdf/reports/watchlist.tsx` — Global Watchlist template (CRS/LexisNexis branded)
+- `src/lib/pdf/reports/bankruptcy.tsx` — Bankruptcy search template (CRS/LexisNexis branded)
+- `src/lib/pdf/reports/lien-judgment.tsx` — Liens & Judgments template (CRS/LexisNexis branded)
+- `src/components/operations/credit-score-summary.tsx` — Credit score gauge component
+- `src/components/operations/background-check-summary.tsx` — Background check status grid
+- `src/app/api/admin/pipeline/[id]/route.ts` — Single deal fetch endpoint
+- `public/assets/crs-logo.png` — CRS Credit Reporting Services logo
+
+**Modified files:**
+- `src/lib/db/schema.ts` — Added creditScores + backgroundFlags columns to deals
+- `src/app/api/admin/vendor-orders/crs/route.ts` — Extractors, PDF generation, Deal field updates, single-bureau products
+- `src/app/api/admin/vendor-reports/route.ts` — App ID → Deal ID resolution, Drive URL join
+- `src/app/api/admin/documents/[id]/route.ts` — Browser redirect to Drive URL
+- `src/components/operations/vendor-report-viewer.tsx` — Formatted report cards, Drive URL links
+- `src/components/operations/loan-detail-page.tsx` — Credit/background summary cards, deal data fetch
+- `package.json` — Added @react-pdf/renderer
+
+---
+
 ## Session Handoff — 2026-03-18 (Session 8)
 
 ### What Was Completed This Session
