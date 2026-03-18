@@ -32,7 +32,7 @@ const OPERATIONS_PATHS = [
 const OPERATIONS_API_PREFIXES = ["/api/admin", "/api/v1", "/api/cron", "/api/upload"];
 
 // --- Always allowed (static assets, etc.) ---
-const ALWAYS_ALLOW_PREFIXES = ["/_next", "/assets", "/favicon.ico"];
+const ALWAYS_ALLOW_PREFIXES = ["/_next", "/assets", "/favicon.ico", "/icon-"];
 
 function getHostname(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-host");
