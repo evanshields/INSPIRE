@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,8 @@ import {
   Check,
   Loader2,
 } from "lucide-react";
+
+// ─── Constants ──────────────────────────────────────────────────────────────
 
 const LOAN_TYPE_OPTIONS = [
   { value: "fix_and_flip", label: "Fix & Flip", desc: "Short-term financing for purchase and renovation" },
@@ -48,6 +51,36 @@ const TIMELINE_OPTIONS = [
   { value: "exploring", label: "Just exploring" },
 ];
 
+// Step identifiers — the actual steps shown depend on loan type
+type StepId =
+  | "contact"
+  | "loan_type"
+  | "state"
+  | "value_financing"
+  | "construction_budget"
+  | "arv"
+  | "dscr_details"
+  | "experience"
+  | "credit_score"
+  | "timeline";
+
+function getStepsForLoanType(loanType: string): StepId[] {
+  const base: StepId[] = ["contact", "loan_type", "state", "value_financing"];
+
+  switch (loanType) {
+    case "fix_and_flip":
+    case "ground_up":
+      return [...base, "construction_budget", "arv", "experience", "credit_score", "timeline"];
+    case "bridge":
+      return [...base, "arv", "experience", "credit_score", "timeline"];
+    case "dscr_rental":
+      return [...base, "dscr_details", "experience", "credit_score", "timeline"];
+    case "not_sure":
+    default:
+      return [...base, "experience", "credit_score", "timeline"];
+  }
+}
+
 function formatCurrency(value: string): string {
   const num = value.replace(/[^0-9]/g, "");
   if (!num) return "";
@@ -58,15 +91,29 @@ function parseCurrencyToRaw(value: string): string {
   return value.replace(/[^0-9]/g, "");
 }
 
+// ─── Component ──────────────────────────────────────────────────────────────
+
 export default function QuickApply() {
-  const [step, setStep] = useState(0);
+  const router = useRouter();
+  const [stepIndex, setStepIndex] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [applicationId, setApplicationId] = useState<string | null>(null);
   const [direction, setDirection] = useState(1);
-  const [optionalSaved, setOptionalSaved] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [savingOptional, setSavingOptional] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [decision, setDecision] = useState<string | null>(null);
+  const [score, setScore] = useState<number | null>(null);
+  const [preApprovalDone, setPreApprovalDone] = useState(false);
+  const [preApprovalDecision, setPreApprovalDecision] = useState<string | null>(null);
+  const [preApprovalSubmitting, setPreApprovalSubmitting] = useState(false);
+  const [preApprovalData, setPreApprovalData] = useState({
+    ssn: "",
+    dob: "",
+    guarantorAddress: "",
+    guarantorCity: "",
+    guarantorState: "",
+    guarantorZip: "",
+  });
 
   const [formData, setFormData] = useState({
     fullName: "",
@@ -76,20 +123,23 @@ export default function QuickApply() {
     propertyState: "",
     propertyValue: "",
     financingNeeded: "",
+    constructionBudget: "",
+    arv: "",
+    monthlyRent: "",
+    estimatedInsurance: "",
+    monthlyHoa: "",
     experienceLevel: "",
+    creditScoreRange: "",
     closingTimeline: "",
   });
 
-  const [optionalData, setOptionalData] = useState({
-    entityName: "",
-    propertyAddress: "",
-    propertyAddress2: "",
-    propertyCity: "",
-    propertyZip: "",
-    rehabBudget: "",
-    monthlyRent: "",
-    creditScoreRange: "",
-  });
+  const steps = useMemo(
+    () => getStepsForLoanType(formData.loanType),
+    [formData.loanType]
+  );
+
+  const currentStep = steps[stepIndex] || "contact";
+  const totalSteps = steps.length;
 
   useEffect(() => {
     try {
@@ -105,15 +155,17 @@ export default function QuickApply() {
     } catch {}
   }, []);
 
+  const updateField = (field: string, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+  };
+
   const handleSubmit = useCallback(async (overrideData?: typeof formData) => {
     if (submitting) return;
     setSubmitting(true);
     setError(null);
     try {
       let utm: Record<string, string> = {};
-      try {
-        utm = JSON.parse(localStorage.getItem("quickAppUtm") || "{}");
-      } catch {}
+      try { utm = JSON.parse(localStorage.getItem("quickAppUtm") || "{}"); } catch {}
       const submitData = overrideData || formData;
       const payload = {
         ...submitData,
@@ -129,117 +181,116 @@ export default function QuickApply() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Submission failed");
       setApplicationId(data.id);
+      setDecision(data.decision || null);
+      setScore(data.score || null);
       setSubmitted(true);
-    } catch (err: any) {
-      setError(err.message || "Please try again.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Please try again.");
     } finally {
       setSubmitting(false);
     }
   }, [formData, submitting]);
 
-  const handleSaveOptional = async () => {
-    if (!applicationId || savingOptional) return;
-    setSavingOptional(true);
-    try {
-      const payload: Record<string, string> = {};
-      if (optionalData.entityName) payload.entityName = optionalData.entityName;
-      if (optionalData.propertyAddress) payload.propertyAddress = optionalData.propertyAddress;
-      if (optionalData.propertyAddress2) payload.propertyAddress2 = optionalData.propertyAddress2;
-      if (optionalData.propertyCity) payload.propertyCity = optionalData.propertyCity;
-      if (optionalData.propertyZip) payload.propertyZip = optionalData.propertyZip;
-      if (optionalData.rehabBudget) payload.rehabBudget = optionalData.rehabBudget;
-      if (optionalData.monthlyRent) payload.monthlyRent = optionalData.monthlyRent;
-      if (optionalData.creditScoreRange) payload.creditScoreRange = optionalData.creditScoreRange;
-      const res = await fetch(`/api/quick-apply/${applicationId}/optional`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) throw new Error("Failed to save");
-      setOptionalSaved(true);
-    } catch {
-      setError("Failed to save additional info. Please try again.");
-    } finally {
-      setSavingOptional(false);
-    }
-  };
-
   const canAdvance = useCallback(() => {
-    switch (step) {
-      case 0:
+    switch (currentStep) {
+      case "contact":
         return (
           formData.fullName.length >= 2 &&
           /\S+@\S+\.\S+/.test(formData.email) &&
           formData.phone.replace(/\D/g, "").length >= 10
         );
-      case 1: return !!formData.loanType;
-      case 2: return !!formData.propertyState;
-      case 3: return parseCurrencyToRaw(formData.propertyValue).length >= 5;
-      case 4: return parseCurrencyToRaw(formData.financingNeeded).length >= 5;
-      case 5: return !!formData.experienceLevel;
-      case 6: return !!formData.closingTimeline;
+      case "loan_type": return !!formData.loanType;
+      case "state": return !!formData.propertyState;
+      case "value_financing":
+        return parseCurrencyToRaw(formData.propertyValue).length >= 5 &&
+               parseCurrencyToRaw(formData.financingNeeded).length >= 5;
+      case "construction_budget": return parseCurrencyToRaw(formData.constructionBudget).length >= 4;
+      case "arv": return parseCurrencyToRaw(formData.arv).length >= 5;
+      case "dscr_details": return parseCurrencyToRaw(formData.monthlyRent).length >= 3;
+      case "experience": return !!formData.experienceLevel;
+      case "credit_score": return !!formData.creditScoreRange;
+      case "timeline": return !!formData.closingTimeline;
       default: return false;
     }
-  }, [step, formData]);
+  }, [currentStep, formData]);
+
+  const isLastStep = stepIndex === totalSteps - 1;
+  const isAutoAdvanceStep = currentStep === "loan_type" || currentStep === "experience" || currentStep === "timeline" || currentStep === "credit_score";
 
   const goNext = useCallback(() => {
     if (!canAdvance()) return;
-    if (step === 6) {
+    if (isLastStep) {
       handleSubmit();
     } else {
       setDirection(1);
-      setStep((s) => s + 1);
+      setStepIndex((s) => s + 1);
     }
-  }, [step, canAdvance, handleSubmit]);
+  }, [canAdvance, isLastStep, handleSubmit]);
 
   const goBack = () => {
     setDirection(-1);
-    setStep((s) => Math.max(0, s - 1));
+    setStepIndex((s) => Math.max(0, s - 1));
   };
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      if (e.key === "Enter" && !submitted) {
+      if (e.key === "Enter" && !submitted && !isAutoAdvanceStep) {
         e.preventDefault();
         goNext();
       }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [goNext, submitted]);
-
-  const updateField = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
+  }, [goNext, submitted, isAutoAdvanceStep]);
 
   const loanTypeLabel =
     LOAN_TYPE_OPTIONS.find((o) => o.value === formData.loanType)?.label || formData.loanType;
-  const showRehabBudget = formData.loanType === "fix_and_flip" || formData.loanType === "ground_up";
-  const showMonthlyRent = formData.loanType === "dscr_rental";
 
-  // Thank you screen
+  const handlePreApproval = async () => {
+    if (!applicationId || preApprovalSubmitting) return;
+    setPreApprovalSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/quick-apply/${applicationId}/pre-approve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(preApprovalData),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Pre-approval failed");
+      setPreApprovalDecision(data.decision);
+      setPreApprovalDone(true);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Please try again.");
+    } finally {
+      setPreApprovalSubmitting(false);
+    }
+  };
+
+  const canSubmitPreApproval =
+    preApprovalData.ssn.replace(/\D/g, "").length >= 9 &&
+    preApprovalData.dob.length >= 1 &&
+    preApprovalData.guarantorAddress.length >= 3;
+
+  const formatSSN = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 9);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 5) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+    return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`;
+  };
+
+  // ─── Thank You Screen ───────────────────────────────────────────────────
+
   if (submitted) {
     return (
       <div className="min-h-screen bg-white text-gray-900">
         <header className="border-b bg-black">
           <div className="container mx-auto px-4 py-4 flex items-center justify-center">
-            <a href="/">
-              <Image
-                src="/assets/usdv-logo-white.png"
-                alt="USDV Capital"
-                width={160}
-                height={40}
-                className="h-10 w-auto"
-              />
-            </a>
+            <a href="/"><Image src="/assets/usdv-logo-white.png" alt="USDV Capital" width={160} height={40} className="h-10 w-auto" /></a>
           </div>
         </header>
         <div className="container mx-auto px-4 py-12 max-w-2xl">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
             <div className="text-center mb-8">
               <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
                 <Check className="w-6 h-6 text-green-600" />
@@ -248,248 +299,139 @@ export default function QuickApply() {
                 Thanks, {formData.fullName.split(" ")[0]}!
               </h1>
               <p className="text-gray-500 text-lg">
-                We&apos;re reviewing your deal now. You&apos;ll hear from us within 24 hours.
+                {preApprovalDone
+                  ? "Your pre-approval decision is below."
+                  : "Complete the next step to get pre-approved."}
               </p>
             </div>
 
+            {/* Application Summary */}
             <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-8">
               <h3 className="font-semibold mb-4 text-lg text-gray-900">Application Summary</h3>
               <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Name</span>
-                  <span className="text-gray-900 font-medium">{formData.fullName}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Email</span>
-                  <span className="text-gray-900 font-medium">{formData.email}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Phone</span>
-                  <span className="text-gray-900 font-medium">{formData.phone}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Loan Type</span>
-                  <span className="text-gray-900 font-medium">{loanTypeLabel}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">State</span>
-                  <span className="text-gray-900 font-medium">
-                    {STATE_NAMES[formData.propertyState] || formData.propertyState}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Property Value</span>
-                  <span className="text-gray-900 font-medium">{formData.propertyValue}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Financing Needed</span>
-                  <span className="text-gray-900 font-medium">{formData.financingNeeded}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Experience</span>
-                  <span className="text-gray-900 font-medium">{formData.experienceLevel} deals</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Timeline</span>
-                  <span className="text-gray-900 font-medium">
-                    {TIMELINE_OPTIONS.find((t) => t.value === formData.closingTimeline)?.label}
-                  </span>
-                </div>
+                <SummaryRow label="Name" value={formData.fullName} />
+                <SummaryRow label="Loan Type" value={loanTypeLabel} />
+                <SummaryRow label="State" value={STATE_NAMES[formData.propertyState] || formData.propertyState} />
+                <SummaryRow label="Property Value" value={formData.propertyValue} />
+                <SummaryRow label="Financing Needed" value={formData.financingNeeded} />
+                {formData.constructionBudget && <SummaryRow label="Construction Budget" value={formData.constructionBudget} />}
+                {formData.arv && <SummaryRow label="After Repair Value" value={formData.arv} />}
+                {formData.monthlyRent && <SummaryRow label="Monthly Rent" value={formData.monthlyRent} />}
+                <SummaryRow label="Experience" value={`${formData.experienceLevel} deals`} />
+                <SummaryRow label="Credit Score" value={formData.creditScoreRange} />
               </div>
-              {optionalSaved && (
-                <div className="mt-4 pt-4 border-t border-gray-200 space-y-3 text-sm">
-                  <p className="text-xs text-gray-400 uppercase tracking-wider font-medium">Additional Details</p>
-                  {optionalData.entityName && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Entity</span>
-                      <span className="text-gray-900 font-medium">{optionalData.entityName}</span>
-                    </div>
-                  )}
-                  {optionalData.propertyAddress && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Property Address</span>
-                      <span className="text-gray-900 font-medium text-right">
-                        {optionalData.propertyAddress}
-                        {optionalData.propertyAddress2 && `, ${optionalData.propertyAddress2}`}
-                        {optionalData.propertyCity && <br />}
-                        {[optionalData.propertyCity, formData.propertyState, optionalData.propertyZip].filter(Boolean).join(", ")}
-                      </span>
-                    </div>
-                  )}
-                  {optionalData.rehabBudget && optionalData.rehabBudget !== "$0" && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Rehab/Construction Budget</span>
-                      <span className="text-gray-900 font-medium">{optionalData.rehabBudget}</span>
-                    </div>
-                  )}
-                  {optionalData.monthlyRent && optionalData.monthlyRent !== "$0" && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Monthly Rental Income</span>
-                      <span className="text-gray-900 font-medium">{optionalData.monthlyRent}</span>
-                    </div>
-                  )}
-                  {optionalData.creditScoreRange && (
-                    <div className="flex justify-between">
-                      <span className="text-gray-500">Credit Score Range</span>
-                      <span className="text-gray-900 font-medium">{optionalData.creditScoreRange}</span>
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
 
-            {!optionalSaved && (
+            {error && (
+              <div className="bg-red-50 border border-red-200 text-red-700 rounded-md p-3 text-sm text-center mb-6">{error}</div>
+            )}
+
+            {/* Pre-Approval Decision Result */}
+            {preApprovalDone && preApprovalDecision && (
+              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+                {preApprovalDecision === "approved" && (
+                  <div className="bg-green-50 border-2 border-green-300 rounded-lg p-6 text-center mb-6">
+                    <div className="mx-auto w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mb-3">
+                      <Check className="w-5 h-5 text-green-600" />
+                    </div>
+                    <h3 className="text-xl font-semibold text-green-800 mb-1">Pre-Approved!</h3>
+                    <p className="text-green-700 text-sm">Congratulations! Based on your information, you are pre-approved. Complete the full application to lock in your terms.</p>
+                  </div>
+                )}
+                {preApprovalDecision === "in_review" && (
+                  <div className="bg-amber-50 border-2 border-amber-300 rounded-lg p-6 text-center mb-6">
+                    <h3 className="text-xl font-semibold text-amber-800 mb-1">In Review</h3>
+                    <p className="text-amber-700 text-sm">Your application needs additional review by our team. We&apos;ll contact you within 24 hours. You can still start the full application.</p>
+                  </div>
+                )}
+                {preApprovalDecision === "not_approved" && (
+                  <div className="bg-red-50 border-2 border-red-300 rounded-lg p-6 text-center mb-6">
+                    <h3 className="text-xl font-semibold text-red-800 mb-1">Not Pre-Approved</h3>
+                    <p className="text-red-700 text-sm">Based on the information provided, we&apos;re unable to pre-approve at this time. Our team will review your application and reach out to discuss options.</p>
+                  </div>
+                )}
+                <div className="text-center space-y-3">
+                  {preApprovalDecision !== "not_approved" && (
+                    <Button
+                      onClick={() => router.push(`/application?prefill=${applicationId}`)}
+                      className="bg-[#0171E2] hover:bg-[#0160c0] min-w-[280px]"
+                      size="lg"
+                    >
+                      Continue to Full Application
+                      <ArrowRight className="ml-2 h-5 w-5" />
+                    </Button>
+                  )}
+                  <p className="text-xs text-gray-400">
+                    A link to access your application has been sent to {formData.email}
+                  </p>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Pre-Approval Form (shown before decision) */}
+            {!preApprovalDone && (
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                <h3 className="font-semibold mb-1 text-lg text-gray-900">
-                  Speed up your approval
-                </h3>
-                <p className="text-gray-500 text-sm mb-5">A few more details help us prepare your term sheet faster. Takes about 60 seconds.</p>
+                <h3 className="font-semibold mb-1 text-lg text-gray-900">Get Pre-Approved Now</h3>
+                <p className="text-gray-500 text-sm mb-5">A few more details and we&apos;ll give you an instant decision.</p>
                 <div className="space-y-4">
                   <div>
-                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                      Entity Name (LLC/Corp)
-                    </label>
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">Social Security Number</label>
                     <Input
-                      placeholder="e.g. Main Street Holdings LLC"
-                      value={optionalData.entityName}
-                      onChange={(e) =>
-                        setOptionalData((p) => ({ ...p, entityName: e.target.value }))
-                      }
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="XXX-XX-XXXX"
+                      value={preApprovalData.ssn}
+                      onChange={(e) => setPreApprovalData((p) => ({ ...p, ssn: formatSSN(e.target.value) }))}
+                      autoComplete="off"
+                    />
+                    <p className="text-[10px] text-gray-400 mt-1">Encrypted and stored securely. Required for credit authorization.</p>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">Date of Birth</label>
+                    <Input
+                      type="date"
+                      value={preApprovalData.dob}
+                      onChange={(e) => setPreApprovalData((p) => ({ ...p, dob: e.target.value }))}
                     />
                   </div>
                   <div>
-                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                      Property Address
-                    </label>
+                    <label className="text-sm font-medium mb-1.5 block text-gray-700">Home Address</label>
                     <Input
                       placeholder="123 Main St"
-                      value={optionalData.propertyAddress}
-                      onChange={(e) =>
-                        setOptionalData((p) => ({ ...p, propertyAddress: e.target.value }))
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                      Address Line 2 <span className="text-gray-400 font-normal">(optional)</span>
-                    </label>
-                    <Input
-                      placeholder="Suite, Unit, Floor"
-                      value={optionalData.propertyAddress2}
-                      onChange={(e) =>
-                        setOptionalData((p) => ({ ...p, propertyAddress2: e.target.value }))
-                      }
+                      value={preApprovalData.guarantorAddress}
+                      onChange={(e) => setPreApprovalData((p) => ({ ...p, guarantorAddress: e.target.value }))}
                     />
                   </div>
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-1">
+                    <div>
                       <label className="text-sm font-medium mb-1.5 block text-gray-700">City</label>
-                      <Input
-                        placeholder="Miami"
-                        value={optionalData.propertyCity}
-                        onChange={(e) =>
-                          setOptionalData((p) => ({ ...p, propertyCity: e.target.value }))
-                        }
-                      />
+                      <Input placeholder="Miami" value={preApprovalData.guarantorCity}
+                        onChange={(e) => setPreApprovalData((p) => ({ ...p, guarantorCity: e.target.value }))} />
                     </div>
-                    <div className="col-span-1">
+                    <div>
                       <label className="text-sm font-medium mb-1.5 block text-gray-700">State</label>
-                      <Input
-                        value={formData.propertyState}
-                        disabled
-                        className="bg-gray-100"
-                      />
+                      <Select value={preApprovalData.guarantorState} onValueChange={(v) => setPreApprovalData((p) => ({ ...p, guarantorState: v as string }))}>
+                        <SelectTrigger><SelectValue placeholder="State" /></SelectTrigger>
+                        <SelectContent>
+                          {LENDING_STATES.map((s) => (<SelectItem key={s} value={s}>{s}</SelectItem>))}
+                        </SelectContent>
+                      </Select>
                     </div>
-                    <div className="col-span-1">
-                      <label className="text-sm font-medium mb-1.5 block text-gray-700">Zip Code</label>
-                      <Input
-                        placeholder="33101"
-                        value={optionalData.propertyZip}
-                        onChange={(e) =>
-                          setOptionalData((p) => ({ ...p, propertyZip: e.target.value.replace(/\D/g, "").slice(0, 5) }))
-                        }
-                      />
-                    </div>
-                  </div>
-                  {showRehabBudget && (
                     <div>
-                      <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                        Estimated Rehab/Construction Budget
-                      </label>
-                      <Input
-                        placeholder="$0"
-                        value={optionalData.rehabBudget}
-                        onChange={(e) =>
-                          setOptionalData((p) => ({
-                            ...p,
-                            rehabBudget: formatCurrency(e.target.value),
-                          }))
-                        }
-                      />
+                      <label className="text-sm font-medium mb-1.5 block text-gray-700">Zip</label>
+                      <Input placeholder="33101" value={preApprovalData.guarantorZip}
+                        onChange={(e) => setPreApprovalData((p) => ({ ...p, guarantorZip: e.target.value.replace(/\D/g, "").slice(0, 5) }))} />
                     </div>
-                  )}
-                  {showMonthlyRent && (
-                    <div>
-                      <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                        Expected Monthly Rental Income
-                      </label>
-                      <Input
-                        placeholder="$0"
-                        value={optionalData.monthlyRent}
-                        onChange={(e) =>
-                          setOptionalData((p) => ({
-                            ...p,
-                            monthlyRent: formatCurrency(e.target.value),
-                          }))
-                        }
-                      />
-                    </div>
-                  )}
-                  <div>
-                    <label className="text-sm font-medium mb-1.5 block text-gray-700">
-                      Credit Score Range
-                    </label>
-                    <Select
-                      value={optionalData.creditScoreRange}
-                      onValueChange={(v) =>
-                        setOptionalData((p) => ({ ...p, creditScoreRange: v as string }))
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select range" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {CREDIT_SCORE_RANGES.map((r) => (
-                          <SelectItem key={r} value={r}>
-                            {r}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
                   </div>
                   <Button
-                    onClick={handleSaveOptional}
-                    disabled={savingOptional}
+                    onClick={handlePreApproval}
+                    disabled={!canSubmitPreApproval || preApprovalSubmitting}
                     className="w-full bg-[#0171E2] hover:bg-[#0160c0]"
+                    size="lg"
                   >
-                    {savingOptional ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Saving...
-                      </>
-                    ) : (
-                      "Submit Additional Info"
-                    )}
+                    {preApprovalSubmitting ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Processing...</>) : "Get Pre-Approved"}
                   </Button>
                 </div>
-              </div>
-            )}
-            {optionalSaved && (
-              <div className="bg-green-50 border border-green-200 rounded-md p-4 text-center">
-                <Check className="w-5 h-5 text-green-600 mx-auto mb-2" />
-                <p className="text-sm text-green-700">
-                  Additional info saved. Our team will use this to prepare your term sheet.
-                </p>
               </div>
             )}
           </motion.div>
@@ -497,6 +439,8 @@ export default function QuickApply() {
       </div>
     );
   }
+
+  // ─── Form Steps ─────────────────────────────────────────────────────────
 
   const variants = {
     enter: (d: number) => ({ x: d > 0 ? 300 : -300, opacity: 0 }),
@@ -508,109 +452,57 @@ export default function QuickApply() {
     <div className="min-h-screen bg-white text-gray-900 flex flex-col">
       <header className="border-b bg-black">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <a href="/">
-            <Image
-              src="/assets/usdv-logo-white.png"
-              alt="USDV Capital"
-              width={160}
-              height={40}
-              className="h-10 w-auto"
-            />
-          </a>
-          <span className="text-xs text-white/60 hidden sm:inline">
-            Pre-Approval in 3 Minutes
-          </span>
+          <a href="/"><Image src="/assets/usdv-logo-white.png" alt="USDV Capital" width={160} height={40} className="h-10 w-auto" /></a>
+          <span className="text-xs text-white/60 hidden sm:inline">Pre-Qualification in 3 Minutes</span>
         </div>
       </header>
 
       <div className="w-full bg-muted">
-        <div
-          className="h-1.5 bg-[#0171E2] transition-all duration-500 ease-out"
-          style={{ width: `${((step + 1) / 7) * 100}%` }}
-        />
+        <div className="h-1.5 bg-[#0171E2] transition-all duration-500 ease-out" style={{ width: `${((stepIndex + 1) / totalSteps) * 100}%` }} />
       </div>
 
       {error && (
         <div className="container mx-auto px-4 mt-4 max-w-lg">
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-md p-3 text-sm text-center">
-            {error}
-          </div>
+          <div className="bg-red-50 border border-red-200 text-red-700 rounded-md p-3 text-sm text-center">{error}</div>
         </div>
       )}
 
       <div className="flex-1 flex items-center justify-center px-4 py-8 md:py-16">
         <div className="w-full max-w-lg">
-          <p className="text-xs text-gray-400 mb-6 text-center">
-            Step {step + 1} of 7
-          </p>
+          <p className="text-xs text-gray-400 mb-6 text-center">Step {stepIndex + 1} of {totalSteps}</p>
 
           <AnimatePresence mode="wait" custom={direction}>
-            <motion.div
-              key={step}
-              custom={direction}
-              variants={variants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              {step === 0 && (
+            <motion.div key={currentStep} custom={direction} variants={variants} initial="enter" animate="center" exit="exit" transition={{ duration: 0.3, ease: "easeInOut" }}>
+
+              {/* Step: Contact Info */}
+              {currentStep === "contact" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    Let&apos;s start with your info
-                  </h2>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">Let&apos;s start with your info</h2>
                   <div className="space-y-4">
                     <div>
                       <label className="text-sm font-medium mb-1.5 block">Full Name</label>
-                      <Input
-                        autoFocus
-                        placeholder="John Smith"
-                        value={formData.fullName}
-                        onChange={(e) => updateField("fullName", e.target.value)}
-                      />
+                      <Input autoFocus placeholder="John Smith" value={formData.fullName} onChange={(e) => updateField("fullName", e.target.value)} />
                     </div>
                     <div>
                       <label className="text-sm font-medium mb-1.5 block">Email</label>
-                      <Input
-                        type="email"
-                        placeholder="john@example.com"
-                        value={formData.email}
-                        onChange={(e) => updateField("email", e.target.value)}
-                      />
+                      <Input type="email" placeholder="john@example.com" value={formData.email} onChange={(e) => updateField("email", e.target.value)} />
                     </div>
                     <div>
                       <label className="text-sm font-medium mb-1.5 block">Phone</label>
-                      <Input
-                        type="tel"
-                        placeholder="(555) 123-4567"
-                        value={formData.phone}
-                        onChange={(e) => updateField("phone", e.target.value)}
-                      />
+                      <Input type="tel" placeholder="(555) 123-4567" value={formData.phone} onChange={(e) => updateField("phone", e.target.value)} />
                     </div>
                   </div>
                 </div>
               )}
 
-              {step === 1 && (
+              {/* Step: Loan Type */}
+              {currentStep === "loan_type" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    What type of loan are you looking for?
-                  </h2>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">What type of loan are you looking for?</h2>
                   <div className="space-y-3">
                     {LOAN_TYPE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => {
-                          updateField("loanType", opt.value);
-                          setDirection(1);
-                          setStep(2);
-                        }}
-                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${
-                          formData.loanType === opt.value
-                            ? "border-[#0171E2] bg-blue-50"
-                            : "border-gray-200 hover:border-gray-300"
-                        }`}
-                      >
+                      <button key={opt.value} onClick={() => { updateField("loanType", opt.value); setDirection(1); setStepIndex((s) => s + 1); }}
+                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${formData.loanType === opt.value ? "border-[#0171E2] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
                         <span className="font-medium block">{opt.label}</span>
                         <span className="text-sm text-gray-500">{opt.desc}</span>
                       </button>
@@ -619,152 +511,160 @@ export default function QuickApply() {
                 </div>
               )}
 
-              {step === 2 && (
+              {/* Step: State */}
+              {currentStep === "state" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    What state is the property in?
-                  </h2>
-                  <Select
-                    value={formData.propertyState}
-                    onValueChange={(v) => updateField("propertyState", v as string)}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Search for a state..." />
-                    </SelectTrigger>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">What state is the property in?</h2>
+                  <Select value={formData.propertyState} onValueChange={(v) => updateField("propertyState", v as string)}>
+                    <SelectTrigger className="w-full"><SelectValue placeholder="Search for a state..." /></SelectTrigger>
                     <SelectContent>
-                      {LENDING_STATES.map((s) => (
-                        <SelectItem key={s} value={s}>
-                          {STATE_NAMES[s]} ({s})
-                        </SelectItem>
-                      ))}
+                      {LENDING_STATES.map((s) => (<SelectItem key={s} value={s}>{STATE_NAMES[s]} ({s})</SelectItem>))}
                     </SelectContent>
                   </Select>
-                  <p className="text-xs text-gray-400 text-center">
-                    We currently lend in 42 states. If your state isn&apos;t listed, call us at
-                    (888) 599-8738.
-                  </p>
+                  <p className="text-xs text-gray-400 text-center">We currently lend in 42 states. If your state isn&apos;t listed, call us at (888) 599-8738.</p>
                 </div>
               )}
 
-              {step === 3 && (
+              {/* Step: Property Value + Financing */}
+              {currentStep === "value_financing" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    What&apos;s the estimated purchase price or property value?
-                  </h2>
-                  <Input
-                    autoFocus
-                    placeholder="$500,000"
-                    value={formData.propertyValue}
-                    onChange={(e) =>
-                      updateField("propertyValue", formatCurrency(e.target.value))
-                    }
-                    className="text-xl text-center h-14"
-                  />
-                  <p className="text-xs text-gray-400 text-center">Range: $150K - $10M</p>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">Tell us about the deal</h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">Estimated Purchase Price / Property Value</label>
+                      <Input autoFocus placeholder="$500,000" value={formData.propertyValue}
+                        onChange={(e) => updateField("propertyValue", formatCurrency(e.target.value))} className="text-lg text-center h-12" />
+                      <p className="text-xs text-gray-400 mt-1 text-center">Range: $150K - $10M</p>
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">How much financing do you need?</label>
+                      <Input placeholder="$350,000" value={formData.financingNeeded}
+                        onChange={(e) => updateField("financingNeeded", formatCurrency(e.target.value))} className="text-lg text-center h-12" />
+                    </div>
+                  </div>
                 </div>
               )}
 
-              {step === 4 && (
+              {/* Step: Construction/Rehab Budget (Fix & Flip + Ground-Up only) */}
+              {currentStep === "construction_budget" && (
                 <div className="space-y-6">
                   <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    How much financing do you need?
+                    {formData.loanType === "ground_up" ? "What is your construction budget?" : "What is your rehab / construction budget?"}
                   </h2>
-                  <Input
-                    autoFocus
-                    placeholder="$350,000"
-                    value={formData.financingNeeded}
-                    onChange={(e) =>
-                      updateField("financingNeeded", formatCurrency(e.target.value))
-                    }
-                    className="text-xl text-center h-14"
-                  />
+                  <Input autoFocus placeholder="$150,000" value={formData.constructionBudget}
+                    onChange={(e) => updateField("constructionBudget", formatCurrency(e.target.value))} className="text-xl text-center h-14" />
                 </div>
               )}
 
-              {step === 5 && (
+              {/* Step: ARV (Fix & Flip, Ground-Up, Bridge) */}
+              {currentStep === "arv" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    How many real estate deals have you completed in the last 3 years?
-                  </h2>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">What is your estimated After Repair Value?</h2>
+                  <Input autoFocus placeholder="$750,000" value={formData.arv}
+                    onChange={(e) => updateField("arv", formatCurrency(e.target.value))} className="text-xl text-center h-14" />
+                  <p className="text-xs text-gray-400 text-center">The estimated market value after renovations are complete</p>
+                </div>
+              )}
+
+              {/* Step: DSCR Details (DSCR Rental only) */}
+              {currentStep === "dscr_details" && (
+                <div className="space-y-6">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">Tell us about the rental income</h2>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">Expected Monthly Rental Income</label>
+                      <Input autoFocus placeholder="$3,000" value={formData.monthlyRent}
+                        onChange={(e) => updateField("monthlyRent", formatCurrency(e.target.value))} className="text-lg text-center h-12" />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">Estimated Annual Insurance</label>
+                      <Input placeholder="$2,400" value={formData.estimatedInsurance}
+                        onChange={(e) => updateField("estimatedInsurance", formatCurrency(e.target.value))} className="text-lg text-center h-12" />
+                    </div>
+                    <div>
+                      <label className="text-sm font-medium mb-1.5 block">Monthly HOA <span className="text-gray-400 font-normal">(if applicable)</span></label>
+                      <Input placeholder="$0" value={formData.monthlyHoa}
+                        onChange={(e) => updateField("monthlyHoa", formatCurrency(e.target.value))} className="text-lg text-center h-12" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Step: Experience */}
+              {currentStep === "experience" && (
+                <div className="space-y-6">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">How many real estate deals have you completed in the last 3 years?</h2>
                   <div className="grid grid-cols-5 gap-3">
                     {EXPERIENCE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => {
-                          updateField("experienceLevel", opt.value);
-                          setDirection(1);
-                          setStep(6);
-                        }}
-                        className={`p-4 rounded-md border-2 transition-colors text-center ${
-                          formData.experienceLevel === opt.value
-                            ? "border-[#0171E2] bg-blue-50"
-                            : "border-gray-200 hover:border-gray-300"
-                        }`}
-                      >
+                      <button key={opt.value} onClick={() => { updateField("experienceLevel", opt.value); setDirection(1); setStepIndex((s) => s + 1); }}
+                        className={`p-4 rounded-md border-2 transition-colors text-center ${formData.experienceLevel === opt.value ? "border-[#0171E2] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
                         <span className="font-semibold text-lg block">{opt.label}</span>
-                        {opt.desc && (
-                          <span className="text-xs text-gray-500">{opt.desc}</span>
-                        )}
+                        {opt.desc && <span className="text-xs text-gray-500">{opt.desc}</span>}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {step === 6 && (
+              {/* Step: Credit Score */}
+              {currentStep === "credit_score" && (
                 <div className="space-y-6">
-                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">
-                    When are you looking to close?
-                  </h2>
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">What is your estimated credit score?</h2>
+                  <div className="space-y-3">
+                    {CREDIT_SCORE_RANGES.map((range) => (
+                      <button key={range} onClick={() => { updateField("creditScoreRange", range); setDirection(1); setStepIndex((s) => s + 1); }}
+                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${formData.creditScoreRange === range ? "border-[#0171E2] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
+                        <span className="font-medium">{range}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Step: Timeline (final — auto-submits) */}
+              {currentStep === "timeline" && (
+                <div className="space-y-6">
+                  <h2 className="font-heading font-normal text-2xl md:text-3xl text-center">When are you looking to close?</h2>
                   <div className="space-y-3">
                     {TIMELINE_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        onClick={() => {
-                          const newData = { ...formData, closingTimeline: opt.value };
-                          updateField("closingTimeline", opt.value);
-                          handleSubmit(newData);
-                        }}
-                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${
-                          formData.closingTimeline === opt.value
-                            ? "border-[#0171E2] bg-blue-50"
-                            : "border-gray-200 hover:border-gray-300"
-                        }`}
-                      >
+                      <button key={opt.value} onClick={() => {
+                        const newData = { ...formData, closingTimeline: opt.value };
+                        updateField("closingTimeline", opt.value);
+                        handleSubmit(newData);
+                      }}
+                        className={`w-full text-left p-4 rounded-md border-2 transition-colors ${formData.closingTimeline === opt.value ? "border-[#0171E2] bg-blue-50" : "border-gray-200 hover:border-gray-300"}`}>
                         <span className="font-medium">{opt.label}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
+
             </motion.div>
           </AnimatePresence>
 
           <div className="flex justify-between items-center mt-8">
-            {step > 0 ? (
-              <Button variant="outline" onClick={goBack}>
-                <ArrowLeft className="mr-2 h-4 w-4" /> Back
-              </Button>
-            ) : (
-              <div />
-            )}
-            {step !== 1 && step !== 5 && step !== 6 && (
+            {stepIndex > 0 ? (
+              <Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
+            ) : (<div />)}
+            {!isAutoAdvanceStep && (
               <Button onClick={goNext} disabled={!canAdvance() || submitting} className="bg-[#0171E2] hover:bg-[#0160c0]">
-                {submitting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    Continue <ArrowRight className="ml-2 h-4 w-4" />
-                  </>
-                )}
+                {submitting ? (<><Loader2 className="mr-2 h-4 w-4 animate-spin" />Submitting...</>) : (<>Continue <ArrowRight className="ml-2 h-4 w-4" /></>)}
               </Button>
             )}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value }: { label: string; value: string }) {
+  if (!value) return null;
+  return (
+    <div className="flex justify-between">
+      <span className="text-gray-500">{label}</span>
+      <span className="text-gray-900 font-medium">{value}</span>
     </div>
   );
 }

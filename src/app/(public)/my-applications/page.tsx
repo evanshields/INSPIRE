@@ -331,10 +331,10 @@ function MyApplications() {
                             <TableCell>
                               {app.type === "Quick Application" && (
                                 <Link
-                                  href={`/prequal?prefill=${app.id}`}
+                                  href={`/application?prefill=${app.id}`}
                                   className="text-[#0171E2] hover:underline text-sm"
                                 >
-                                  Continue to Pre-Qual
+                                  Continue to Full Application
                                 </Link>
                               )}
                               {app.type === "Pre-Qualification" && app.decision === "preliminarily_approved" && (

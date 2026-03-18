@@ -71,7 +71,7 @@ export default function ScheduleCall() {
               <Link href="/" className="text-sm font-medium hover:text-[#0171E2] transition-colors">
                 Home
               </Link>
-              <Link href="/prequal" className="text-sm font-medium hover:text-[#0171E2] transition-colors">
+              <Link href="/apply" className="text-sm font-medium hover:text-[#0171E2] transition-colors">
                 Get Pre-Qualified
               </Link>
               <span className="text-sm font-medium text-[#0171E2]">

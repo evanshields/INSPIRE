@@ -160,3 +160,64 @@ export function scoreApplication(data: ScoringInput): ScoringResult {
 
   return { decision, score, reasons };
 }
+
+// ─── Quick App Light Scoring ─────────────────────────────────────────────────
+// Lighter version using only the data available from the Quick App form.
+// Max 60 pts (no liquid assets data available at this stage).
+
+interface QuickAppScoringInput {
+  loanType?: string;
+  propertyValue?: string;
+  financingNeeded?: string;
+  arv?: string;
+  creditScoreRange?: string;
+  experienceLevel?: string;
+}
+
+export function scoreQuickApp(data: QuickAppScoringInput): { decision: string; score: number } {
+  let score = 0;
+
+  const propertyValue = parseCurrency(data.propertyValue);
+  const financingNeeded = parseCurrency(data.financingNeeded);
+  const arv = parseCurrency(data.arv);
+  const loanAmount = financingNeeded > 0 ? financingNeeded : propertyValue;
+
+  // 1. Loan Amount: 20 pts if $150K–$10M
+  if (loanAmount >= 150000 && loanAmount <= 10000000) {
+    score += 20;
+  }
+
+  // 2. LTV: 20 pts if ≤80%, 10 pts if ≤85% (use ARV if available, else property value)
+  const valueForLTV = arv > 0 ? arv : propertyValue;
+  if (valueForLTV > 0) {
+    const ltv = (loanAmount / valueForLTV) * 100;
+    if (ltv <= 80) score += 20;
+    else if (ltv <= 85) score += 10;
+  }
+
+  // 3. Credit Score: 20 (740+), 15 (700-739), 10 (660-699), 5 (620-659)
+  const credit = data.creditScoreRange;
+  if (credit === "780+" || credit === "740-779") score += 20;
+  else if (credit === "700-739") score += 15;
+  else if (credit === "660-699") score += 10;
+  else if (credit === "620-659") score += 5;
+
+  // 4. Experience: 20 (6+), 15 (3-5), 10 (1-2), 5 (first)
+  const exp = data.experienceLevel;
+  if (exp === "10+" || exp === "6-10") score += 20;
+  else if (exp === "3-5") score += 15;
+  else if (exp === "1-2") score += 10;
+  else if (exp === "0") score += 5;
+
+  // Thresholds (adjusted for max 80 pts): ≥50 = pre-qualified, 25-49 = needs_review, <25 = outside
+  let decision: string;
+  if (score >= 50) {
+    decision = "pre_qualified";
+  } else if (score >= 25) {
+    decision = "needs_review";
+  } else {
+    decision = "outside_programs";
+  }
+
+  return { decision, score };
+}

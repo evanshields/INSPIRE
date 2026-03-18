@@ -292,7 +292,7 @@ export default function LoanCalculator() {
               className="w-full"
               onClick={() => router.push("/apply")}
             >
-              Get Pre-Approved in 3 Minutes
+              Get Pre-Qualified in 3 Minutes
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
           </div>

@@ -138,7 +138,7 @@ export default function LoanProducts() {
                     "w-full"
                   )}
                 >
-                  Get Pre-Approved
+                  Get Pre-Qualified
                   <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </CardContent>

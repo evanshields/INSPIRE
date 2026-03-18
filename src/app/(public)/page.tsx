@@ -122,10 +122,10 @@ export default function HomePage() {
                 </li>
                 <li>
                   <Link
-                    href="/prequal"
+                    href="/application"
                     className="text-sm text-gray-500 hover:text-gray-900 transition-colors"
                   >
-                    Detailed Pre-Qualification
+                    Full Application
                   </Link>
                 </li>
                 <li>

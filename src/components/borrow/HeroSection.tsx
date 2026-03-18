@@ -61,7 +61,7 @@ export default function HeroSection() {
                 "w-full sm:w-auto min-w-[240px] text-base"
               )}
             >
-              Get Pre-Approved in 3 Minutes
+              Get Pre-Qualified in 3 Minutes
               <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
           </div>

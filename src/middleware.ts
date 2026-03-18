@@ -4,7 +4,6 @@ import { NextRequest, NextResponse } from "next/server";
 const BORROW_PATHS = [
   "/",
   "/apply",
-  "/prequal",
   "/application",
   "/schedule-call",
   "/my-applications",
@@ -12,7 +11,6 @@ const BORROW_PATHS = [
 
 const BORROW_API_PREFIXES = [
   "/api/quick-apply",
-  "/api/preapproval",
   "/api/full-application",
   "/api/my-applications",
   "/api/borrower",
@@ -134,9 +132,6 @@ export function middleware(request: NextRequest) {
 
   // Borrow platform: restrict to borrower routes
   if (platform === "borrow") {
-    // Allow the prequal thank-you sub-route
-    if (pathname.startsWith("/prequal/")) return NextResponse.next();
-
     if (
       pathExactOrSub(pathname, BORROW_PATHS) ||
       pathStartsWith(pathname, BORROW_API_PREFIXES)

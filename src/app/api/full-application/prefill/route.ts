@@ -39,20 +39,41 @@ export async function GET(request: NextRequest) {
         if (qa.propertyZip) property.zip = qa.propertyZip;
         if (qa.propertyValue) property.purchasePrice = qa.propertyValue;
         if (qa.financingNeeded) property.financingNeeded = qa.financingNeeded;
+        if (qa.arv) property.arv = qa.arv;
+        if (qa.constructionBudget) property.rehabBudget = qa.constructionBudget;
         if (qa.rehabBudget) property.rehabBudget = qa.rehabBudget;
         if (qa.monthlyRent) property.monthlyRent = qa.monthlyRent;
 
+        // Build guarantor with pre-approval data if available
+        const guarantor: any = {
+          fullName: qa.fullName,
+          email: qa.email,
+          phone: qa.phone,
+        };
+        if (qa.creditScoreRange) guarantor.creditScore = qa.creditScoreRange;
+        if (qa.dob) guarantor.dob = qa.dob;
+        if (qa.guarantorAddress) guarantor.currentAddress = qa.guarantorAddress;
+        if (qa.guarantorCity) guarantor.currentCity = qa.guarantorCity;
+        if (qa.guarantorState) guarantor.currentState = qa.guarantorState;
+        if (qa.guarantorZip) guarantor.currentZip = qa.guarantorZip;
+        // SSN is encrypted — pass through for the full app to use
+        if (qa.ssn) guarantor.ssn = qa.ssn;
+
+        // Map experience
+        const experience: any = {};
+        if (qa.experienceLevel) {
+          const expMap: Record<string, number> = { "0": 0, "1-2": 2, "3-5": 4, "6-10": 8, "10+": 15 };
+          experience.recentProjects = expMap[qa.experienceLevel] ?? 0;
+        }
+
         prefillData = {
           linkedQuickAppId: ref,
-          primaryGuarantor: {
-            fullName: qa.fullName,
-            email: qa.email,
-            phone: qa.phone,
-          },
+          primaryGuarantor: guarantor,
           entityInfo: qa.entityName ? { entityName: qa.entityName } : {},
           loanType: qa.loanType || null,
           transactionType: "purchase",
           properties: Object.keys(property).length > 0 ? [property] : [],
+          experience: Object.keys(experience).length > 0 ? experience : undefined,
         };
       }
     } else if (ref.startsWith("USDV-")) {

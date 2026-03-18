@@ -34,8 +34,20 @@ export const quickApplications = pgTable(
     propertyCity: text("property_city"),
     propertyZip: text("property_zip"),
     rehabBudget: text("rehab_budget"),
+    constructionBudget: text("construction_budget"),
+    arv: text("arv"),
     monthlyRent: text("monthly_rent"),
+    estimatedInsurance: text("estimated_insurance"),
+    monthlyHoa: text("monthly_hoa"),
     creditScoreRange: text("credit_score_range"),
+    // Pre-approval PII (collected post-submission)
+    ssn: text("ssn"), // encrypted at rest
+    dob: text("dob"),
+    guarantorAddress: text("guarantor_address"),
+    guarantorCity: text("guarantor_city"),
+    guarantorState: text("guarantor_state"),
+    guarantorZip: text("guarantor_zip"),
+    preApprovalDecision: text("pre_approval_decision"), // approved | not_approved | in_review
     linkedPrequalId: varchar("linked_prequal_id"),
     linkedFullAppId: varchar("linked_full_app_id"),
     score: integer("score"),
