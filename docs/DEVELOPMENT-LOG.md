@@ -4,6 +4,61 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-18 (Session 8) — Full CRS Product Suite, Checklist Redesign & Report Persistence
+
+**Built by:** Todd + Claude Code
+
+### CRS Full Product Suite (PR #19)
+- Expanded from 5 to 14 CRS products: added global watchlist, bankruptcy search/report, lien/judgment report, PitchPoint BLJ/foreclosure/property, motor vehicle search
+- Fixed Experian and TransUnion PDF download paths per Postman collection
+- All 13 enabled products verified against sandbox with correct per-bureau test identities
+- Motor vehicle (product #14) not enabled on sandbox account — needs CRS to configure
+- Created `docs/vendors/crs-credit/SANDBOX-TEST-DATA.md` reference doc with all test identities and endpoints
+
+### Checklist Redesign & Inline Upload (PR #20)
+- Split Documents tab into two sub-tabs: **Borrower Documents** and **3rd Party Reports**
+- Added inline upload button (upload icon) next to every checklist item — click to pick a file, auto-categorizes by item category, marks item as "received"
+- 7 new internal checklist items: global watchlist, bankruptcy search, lien/judgment, PitchPoint BLJ, foreclosure search, property report, motor vehicle
+- 10 CRS one-click order buttons on the 3rd Party Reports tab
+
+### CRS Report Persistence (PR #20)
+- CRS order results now saved to `vendorReports` table with full response JSON, extracted metadata (scores, hit counts, OFAC matches), timestamps, and who ordered
+- CRS report JSON auto-uploaded to Google Drive `03_Third_Party_Reports` deal subfolder
+- Document record created and linked to checklist item on successful order
+- Checklist items auto-update to "received" (not just "ordered") since CRS API is synchronous
+- New `VendorReportViewer` component: expandable JSON viewer with metadata summaries and Google Drive links
+- New GET `/api/admin/vendor-reports?dealId=X` endpoint
+
+### Auto-Resolve Property Address (PR #21)
+- PitchPoint Property Report was failing because UI doesn't pass property address
+- Added `resolvePropertyAddress()` that extracts address from full application's properties array or deal's propertyAddress string
+
+### Test Data
+- Seeded 10 full applications with encrypted SSNs, each linked to a pipeline deal
+- Each test borrower maps to a specific CRS sandbox test identity from the Postman collection
+- Applications visible in Loans list and Pipeline board for manual testing
+
+### CRS Sandbox Issue
+- Sandbox account (CID20396) gets disabled after burst of API calls — CRS returns CRS114 "Account Disabled"
+- Same error returned for correct and wrong passwords (account-level block, not credential issue)
+- CRS portal shows "Sandbox: active" but API rejects all logins
+- Happened in both Session 7 and Session 8; recovered overnight between sessions
+- Need to clarify sandbox rate limits with CRS support
+
+### New Files
+- `src/app/api/admin/vendor-reports/route.ts` — GET endpoint for fetching vendor reports
+- `src/components/operations/vendor-report-viewer.tsx` — report viewer component
+- `docs/vendors/crs-credit/SANDBOX-TEST-DATA.md` — sandbox test data reference
+
+### Decisions Made
+- Split documents into tabs rather than side-by-side columns — cleaner UX, more room for each panel
+- Store full CRS response JSON in vendorReports (not just summary) — underwriters need raw data
+- Upload CRS results as JSON to Drive (not PDF) — structured data is more useful; PDFs can be added later
+- Set checklist status to "received" immediately on CRS order (not "ordered") — CRS is synchronous, no async polling needed
+- Each bureau has its own sandbox test identity — MUST use correct test person per bureau
+
+---
+
 ## 2026-03-17 (Session 7) — CRS Credit API Integration & Vendor Order System
 
 **Built by:** Todd + Claude Code

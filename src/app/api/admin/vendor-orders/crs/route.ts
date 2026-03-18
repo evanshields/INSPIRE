@@ -136,8 +136,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Auto-resolve property address for property report if not provided
+    let resolvedPropertyAddress = propertyAddress;
+    if (product === "pitchpoint_property" && !resolvedPropertyAddress) {
+      resolvedPropertyAddress = await resolvePropertyAddress(deal, dealId);
+    }
+
     // Execute the order
-    const results = await executeOrder(product, borrower, propertyAddress);
+    const results = await executeOrder(product, borrower, resolvedPropertyAddress);
 
     const now = new Date();
     const borrowerName = `${borrower.firstName} ${borrower.lastName}`;
@@ -357,6 +363,47 @@ async function resolveBorrowerFromAppId(appId: string): Promise<CRSBorrowerInfo 
   return null;
 }
 
+// ─── Resolve property address ───────────────────────────────────────────────
+
+async function resolvePropertyAddress(
+  deal: typeof deals.$inferSelect | undefined,
+  dealId: string
+): Promise<CRSPropertyAddress | undefined> {
+  // Try from deal's linked full application
+  const appId = deal?.fullAppId || (dealId.startsWith("USDV-FA-") ? dealId : undefined);
+  if (appId) {
+    const [fa] = await db.select().from(fullApplications).where(eq(fullApplications.id, appId));
+    if (fa?.properties) {
+      const props = fa.properties as { address?: string; city?: string; state?: string; zip?: string; zipCode?: string }[];
+      const p = props[0];
+      if (p?.address) {
+        return {
+          addressLine1: p.address,
+          city: p.city || "",
+          state: p.state || "",
+          postalCode: p.zip || p.zipCode || "",
+        };
+      }
+    }
+  }
+
+  // Try from deal's property address string
+  if (deal?.propertyAddress) {
+    const parts = deal.propertyAddress.split(",").map((s) => s.trim());
+    if (parts.length >= 3) {
+      const stateZip = parts[parts.length - 1].split(/\s+/);
+      return {
+        addressLine1: parts[0],
+        city: parts[parts.length - 2] || "",
+        state: stateZip[0] || "",
+        postalCode: stateZip[1] || "",
+      };
+    }
+  }
+
+  return undefined;
+}
+
 // ─── Execute CRS orders ─────────────────────────────────────────────────────
 
 async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propertyAddress?: CRSPropertyAddress) {
@@ -409,7 +456,7 @@ async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propert
 
     case "pitchpoint_property": {
       if (!propertyAddress) {
-        throw new Error("propertyAddress is required for property report");
+        throw new Error("propertyAddress is required for property report. Ensure the application has a property with address details.");
       }
       return { type: "pitchpoint_property", ...(await pullPitchPointProperty(propertyAddress)) };
     }

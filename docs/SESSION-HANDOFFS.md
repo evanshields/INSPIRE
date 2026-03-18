@@ -4,6 +4,89 @@ Full handoff summaries from each build session. Newest first. These are designed
 
 ---
 
+## Session Handoff — 2026-03-18 (Session 8)
+
+### What Was Completed This Session
+
+**CRS Full Product Suite (PR #19)**
+- Expanded CRS integration from 5 to 14 products: global watchlist, bankruptcy search/report, lien/judgment report, PitchPoint BLJ/foreclosure/property, motor vehicle
+- Fixed Experian and TransUnion PDF download paths per Postman collection
+- All 13 enabled products verified against CRS sandbox with correct per-bureau test data
+- Created sandbox test data reference doc (`docs/vendors/crs-credit/SANDBOX-TEST-DATA.md`)
+
+**Checklist Redesign & Inline Upload (PR #20)**
+- Split Documents tab into "Borrower Documents" and "3rd Party Reports" sub-tabs
+- Added inline upload button next to every checklist item (borrower + internal panels)
+- 7 new internal checklist items with CRS one-click order buttons
+- CRS order results now persist to `vendorReports` table with full response JSON and metadata
+- CRS report JSON auto-uploaded to Google Drive `03_Third_Party_Reports` folder
+- New `VendorReportViewer` component with expandable JSON and metadata summaries
+- Checklist items auto-update to "received" on successful CRS order
+
+**Auto-Resolve Property Address (PR #21)**
+- PitchPoint Property Report auto-resolves address from application data
+
+**Test Data**
+- Seeded 10 full applications with encrypted SSNs linked to pipeline deals
+- Each maps to a specific CRS sandbox test identity
+
+### Key Technical Details
+- Each CRS sandbox bureau requires its own test person (Equifax: ABBXAQH ZELUWH/666001613, Experian: ANDERSON LAURIE/666455730, TransUnion: ZELNINO WINTER/666125812) — using wrong person per bureau causes errors
+- CRS sandbox account auto-disables after burst of API calls (~34 requests triggered lockout) — CRS returns CRS114 "Account Disabled" for ALL login attempts including wrong passwords
+- `vendorReports` table stores: dealId, checklistItemId, reportType, responsePayload (full JSON), metadata (extracted scores/counts), requestedBy, status, timestamps
+- Property address resolution: tries full app `properties[0].address` first, falls back to parsing `deal.propertyAddress` string
+- Motor vehicle search (CRS102) not configured on sandbox account — needs CRS to enable
+
+### Current State
+- **Branch:** `main` (up to date)
+- **PRs merged:** #19 (full product suite), #20 (checklist redesign + report persistence)
+- **PR pending:** #21 (property address fix) — also included in handoff/session-8
+- **Build:** Vercel production deployed from PR #20
+- **CRS sandbox:** Currently disabled (CRS114) — needs CRS support to re-enable
+- **Vercel:** Auto-deploying on merge
+
+### Test Applications (in DB)
+| Product | App ID | Deal ID | Borrower |
+|---------|--------|---------|----------|
+| Equifax Credit | USDV-FA-937DDE74 | DEAL-857CCFE3 | ABBXAQH ZELUWH |
+| Experian Credit | USDV-FA-E0FD05C2 | DEAL-1FE2BEFA | ANDERSON LAURIE |
+| TransUnion Credit | USDV-FA-20480CBA | DEAL-86A33302 | ZELNINO WINTER |
+| Criminal + Eviction | USDV-FA-CA8D6164 | DEAL-73860396 | JONATHAN CONSUMER |
+| Eviction | USDV-FA-D014073B | DEAL-7D3BD43A | HAROLD CHUANG |
+| OFAC + Watchlist | USDV-FA-EAF323F8 | DEAL-8D0E8A8A | SHARIFF OMAR MOHAMMED |
+| Bankruptcy | USDV-FA-A81AED34 | DEAL-43EE50D5 | PETER HILL |
+| Lien & Judgment | USDV-FA-5ECB9EA4 | DEAL-D5CD6289 | LANE BAIRD |
+| PitchPoint BLJ | USDV-FA-852D9158 | DEAL-66B4CA7F | KELLY RUSSELL |
+| PitchPoint Foreclosure | USDV-FA-99BB4DD9 | DEAL-DAE5531E | LAURA JUAREZ |
+
+### What Might Come Next
+- Re-enable CRS sandbox — contact support@crscreditapi.com about rate limits and re-enable
+- Test all CRS orders through the Inspire UI once sandbox is back
+- Switch to CRS production credentials once sandbox testing is validated
+- Credit score extraction from CRS response JSON for deal sizing
+- PDF report generation/storage for credit reports
+- Quote Generation & Term Sheets (Phase 4)
+- Xactus 360 integration (second credit vendor)
+
+### Files Changed (Session 8)
+
+**New files:**
+- `src/app/api/admin/vendor-reports/route.ts` — GET endpoint for vendor reports
+- `src/components/operations/vendor-report-viewer.tsx` — report viewer with expandable JSON
+- `docs/vendors/crs-credit/SANDBOX-TEST-DATA.md` — sandbox test data reference
+
+**Modified files:**
+- `src/lib/crs-credit.ts` — 7 new product functions, PDF path fixes
+- `src/app/api/admin/vendor-orders/crs/route.ts` — vendorReports persistence, Drive upload, property address auto-resolve, 6 new product cases
+- `src/components/operations/loan-detail-page.tsx` — sub-tabs split, inline upload handler
+- `src/components/operations/borrower-checklist-panel.tsx` — inline upload per item
+- `src/components/operations/internal-checklist-panel.tsx` — inline upload per item, 7 new CRS buttons
+- `src/lib/checklist.ts` — 7 new internal checklist items
+- `docs/DEVELOPMENT-LOG.md` — session 8 entry
+- `docs/SESSION-HANDOFFS.md` — session 8 handoff
+
+---
+
 ## Session Handoff — 2026-03-17 (Session 7)
 
 ### What Was Completed This Session
