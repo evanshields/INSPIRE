@@ -27,6 +27,8 @@ import { ChecklistSummaryBar } from "./checklist-summary-bar";
 import { BorrowerChecklistPanel } from "./borrower-checklist-panel";
 import { InternalChecklistPanel } from "./internal-checklist-panel";
 import { VendorReportViewer } from "./vendor-report-viewer";
+import { CreditScoreSummary } from "./credit-score-summary";
+import { BackgroundCheckSummary } from "./background-check-summary";
 import { RequestDocumentsDialog } from "./request-documents-dialog";
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -1299,6 +1301,8 @@ function DocumentsTabContent({
   const [summary, setSummary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showRequestDialog, setShowRequestDialog] = useState(false);
+  const [dealData, setDealData] = useState<{ creditScores?: any; backgroundFlags?: any } | null>(null);
+
   const fetchChecklist = useCallback(async () => {
     try {
       const params = new URLSearchParams({ dealId, dealType });
@@ -1313,9 +1317,20 @@ function DocumentsTabContent({
     setLoading(false);
   }, [dealId, dealType, loanType]);
 
+  const fetchDealData = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/admin/pipeline/deals/${dealId}`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        setDealData(data.deal || data);
+      }
+    } catch {}
+  }, [dealId]);
+
   useEffect(() => {
     fetchChecklist();
-  }, [fetchChecklist]);
+    fetchDealData();
+  }, [fetchChecklist, fetchDealData]);
 
   const handleUpdateStatus = async (itemId: string, status: string) => {
     try {
@@ -1365,6 +1380,7 @@ function DocumentsTabContent({
       throw new Error(data.error || "CRS order failed");
     }
     fetchChecklist();
+    fetchDealData(); // refresh credit scores & background flags
     return data;
   };
 
@@ -1441,6 +1457,14 @@ function DocumentsTabContent({
         </TabsContent>
 
         <TabsContent value="third-party" className="mt-4 space-y-6">
+          {/* Deal-level summaries */}
+          {dealData && (dealData.creditScores || dealData.backgroundFlags) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <CreditScoreSummary creditScores={dealData.creditScores} />
+              <BackgroundCheckSummary backgroundFlags={dealData.backgroundFlags} />
+            </div>
+          )}
+
           <InternalChecklistPanel
             items={internalItems}
             dealId={dealId}

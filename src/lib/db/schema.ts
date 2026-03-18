@@ -443,6 +443,9 @@ export const deals = pgTable(
     assignedTo: text("assigned_to"),
     targetCloseDate: timestamp("target_close_date"),
     priority: text("priority").notNull().default("normal"),
+    // Vendor report extracted data
+    creditScores: jsonb("credit_scores"), // { equifax?: number, experian?: number, transunion?: number, middle?: number, pulledAt?: string }
+    backgroundFlags: jsonb("background_flags"), // { criminal?: {...}, eviction?: {...}, ofac?: {...}, ... }
     // Metadata
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

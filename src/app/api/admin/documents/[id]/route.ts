@@ -30,6 +30,12 @@ export async function GET(
       );
     }
 
+    // If request accepts HTML (browser click), redirect to Google Drive
+    const accept = request.headers.get("accept") || "";
+    if (doc.fileUrl && accept.includes("text/html")) {
+      return NextResponse.redirect(doc.fileUrl);
+    }
+
     return NextResponse.json({ success: true, document: doc });
   } catch (error) {
     console.error("Error fetching document:", error);

@@ -14,6 +14,9 @@ import { decrypt } from "@/lib/encryption";
 import { logActivity } from "@/lib/db/audit";
 import { ensureDealFolder, uploadFileToDrive } from "@/lib/google-drive";
 import {
+  pullEquifaxCredit,
+  pullExperianCredit,
+  pullTransUnionCredit,
   pullTriMergeCredit,
   pullCriminalReport,
   pullEvictionReport,
@@ -25,9 +28,11 @@ import {
   pullPitchPointForeclosure,
   pullPitchPointProperty,
   pullMotorVehicleSearch,
+  getCreditReportPDF,
   type CRSBorrowerInfo,
   type CRSPropertyAddress,
 } from "@/lib/crs-credit";
+import { extractReportData, buildCreditScores, type CreditScoreExtract } from "@/lib/crs-extractors";
 
 // Map checklist item keys to CRS product types
 const PRODUCT_MAP: Record<string, string> = {
@@ -46,6 +51,9 @@ const PRODUCT_MAP: Record<string, string> = {
 // Additional standalone products that can be ordered
 const STANDALONE_PRODUCTS = [
   "tri_merge_credit",
+  "equifax_credit",
+  "experian_credit",
+  "transunion_credit",
   "criminal",
   "eviction",
   "ofac",
@@ -149,9 +157,12 @@ export async function POST(request: NextRequest) {
     const borrowerName = `${borrower.firstName} ${borrower.lastName}`;
     const userName = [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email;
     const resultSummary = summarizeResults(results);
+
+    // Extract structured data from the raw response
+    const extracted = extractReportData(product, results as Record<string, unknown>);
     let vendorReportId: string | undefined;
 
-    // Persist results in vendorReports table
+    // Persist results in vendorReports table (with rich extracted metadata)
     try {
       const [report] = await db.insert(vendorReports).values({
         dealId: deal?.id || dealId,
@@ -161,7 +172,7 @@ export async function POST(request: NextRequest) {
         requestPayload: { borrowerName, product, dealId },
         responsePayload: results,
         status: "completed",
-        metadata: extractMetadata(results),
+        metadata: extracted,
         requestedBy: user.email,
         requestedByName: userName,
         completedAt: now,
@@ -171,32 +182,92 @@ export async function POST(request: NextRequest) {
       console.error("Failed to save vendor report:", err);
     }
 
-    // Upload results as JSON to Google Drive
+    // Upload files to Google Drive (PDF when available, JSON as fallback/supplement)
+    const effectiveDealId = deal?.id || dealId;
     let driveDocId: string | undefined;
+    let pdfDriveDocId: string | undefined;
     try {
-      const effectiveDealId = deal?.id || dealId;
       const { subfolders } = await ensureDealFolder(effectiveDealId, deal?.propertyAddress || undefined);
       const folderId = subfolders["03_Third_Party_Reports"];
       if (folderId) {
         const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-        const fileName = `CRS_${product}_${borrower.lastName}_${dateStr}.json`;
-        const fileBuffer = Buffer.from(JSON.stringify(results, null, 2));
 
+        // Try to fetch native PDF for credit reports
+        if (isCreditProduct(product)) {
+          const pdfResult = await fetchCreditPDF(product, results);
+          if (pdfResult) {
+            const pdfFileName = `CRS_${product}_${borrower.lastName}_${dateStr}.pdf`;
+            const { fileId, webViewLink } = await uploadFileToDrive({
+              folderId,
+              fileName: pdfFileName,
+              mimeType: "application/pdf",
+              fileBuffer: Buffer.from(pdfResult),
+            });
+            const [doc] = await db.insert(documents).values({
+              dealId: effectiveDealId,
+              dealType: "full",
+              filename: pdfFileName,
+              originalFilename: pdfFileName,
+              category: "third_party_other",
+              documentType: `crs_${product}`,
+              mimeType: "application/pdf",
+              fileSize: pdfResult.byteLength,
+              driveFileId: fileId,
+              fileUrl: webViewLink,
+              uploadedBy: user.email,
+              uploadMethod: "api",
+              status: "approved",
+            }).returning();
+            pdfDriveDocId = doc.id;
+          }
+        }
+
+        // Extract embedded PitchPoint PDFs
+        if (isPitchPointProduct(product)) {
+          const pdfBuffer = extractPitchPointPDF(results);
+          if (pdfBuffer) {
+            const pdfFileName = `CRS_${product}_${borrower.lastName}_${dateStr}.pdf`;
+            const { fileId, webViewLink } = await uploadFileToDrive({
+              folderId,
+              fileName: pdfFileName,
+              mimeType: "application/pdf",
+              fileBuffer: Buffer.from(pdfBuffer),
+            });
+            const [doc] = await db.insert(documents).values({
+              dealId: effectiveDealId,
+              dealType: "full",
+              filename: pdfFileName,
+              originalFilename: pdfFileName,
+              category: "third_party_other",
+              documentType: `crs_${product}`,
+              mimeType: "application/pdf",
+              fileSize: pdfBuffer.byteLength,
+              driveFileId: fileId,
+              fileUrl: webViewLink,
+              uploadedBy: user.email,
+              uploadMethod: "api",
+              status: "approved",
+            }).returning();
+            pdfDriveDocId = doc.id;
+          }
+        }
+
+        // Always upload JSON as well (raw data backup)
+        const jsonFileName = `CRS_${product}_${borrower.lastName}_${dateStr}.json`;
+        const fileBuffer = Buffer.from(JSON.stringify(results, null, 2));
         const { fileId, webViewLink } = await uploadFileToDrive({
           folderId,
-          fileName,
+          fileName: jsonFileName,
           mimeType: "application/json",
           fileBuffer,
         });
-
-        // Insert document record
         const [doc] = await db.insert(documents).values({
           dealId: effectiveDealId,
           dealType: "full",
-          filename: fileName,
-          originalFilename: fileName,
+          filename: jsonFileName,
+          originalFilename: jsonFileName,
           category: "third_party_other",
-          documentType: `crs_${product}`,
+          documentType: `crs_${product}_json`,
           mimeType: "application/json",
           fileSize: fileBuffer.length,
           driveFileId: fileId,
@@ -207,15 +278,24 @@ export async function POST(request: NextRequest) {
         }).returning();
         driveDocId = doc.id;
 
-        // Link Drive doc to vendor report
-        if (vendorReportId && driveDocId) {
+        // Link primary document (PDF preferred, JSON fallback) to vendor report
+        if (vendorReportId) {
           await db.update(vendorReports)
-            .set({ pdfDocumentId: driveDocId })
+            .set({ pdfDocumentId: pdfDriveDocId || driveDocId })
             .where(eq(vendorReports.id, vendorReportId));
         }
       }
     } catch (err) {
       console.error("Failed to upload CRS report to Drive:", err);
+    }
+
+    // Update deal-level credit scores and background flags
+    if (deal) {
+      try {
+        await updateDealFields(deal, product, extracted);
+      } catch (err) {
+        console.error("Failed to update deal fields:", err);
+      }
     }
 
     // Update checklist item
@@ -228,7 +308,7 @@ export async function POST(request: NextRequest) {
           vendorNotes: resultSummary,
           orderedAt: now,
           receivedAt: now,
-          documentId: driveDocId || null,
+          documentId: pdfDriveDocId || driveDocId || null,
           updatedAt: now,
         })
         .where(eq(checklistItems.id, checklistItem.id));
@@ -255,7 +335,8 @@ export async function POST(request: NextRequest) {
       product,
       borrowerName,
       vendorReportId,
-      results,
+      extracted: extracted.extract,
+      hasPdf: !!pdfDriveDocId,
     });
   } catch (error) {
     console.error("CRS order error:", error);
@@ -418,6 +499,15 @@ async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propert
       };
     }
 
+    case "equifax_credit":
+      return { type: "equifax_credit", ...(await pullEquifaxCredit(borrower)) };
+
+    case "experian_credit":
+      return { type: "experian_credit", ...(await pullExperianCredit(borrower)) };
+
+    case "transunion_credit":
+      return { type: "transunion_credit", ...(await pullTransUnionCredit(borrower)) };
+
     case "criminal":
       return { type: "criminal", ...(await pullCriminalReport(borrower)) };
 
@@ -469,34 +559,132 @@ async function executeOrder(product: Product, borrower: CRSBorrowerInfo, propert
   }
 }
 
-// ─── Summarize results for vendor notes ──────────────────────────────────────
+// ─── PDF Helpers ─────────────────────────────────────────────────────────────
 
-function extractMetadata(results: Record<string, unknown>): Record<string, unknown> {
-  const type = results.type as string;
-  const meta: Record<string, unknown> = { type };
+function isCreditProduct(product: string): boolean {
+  return ["equifax_credit", "experian_credit", "transunion_credit"].includes(product);
+}
 
-  if (type === "tri_merge_credit") {
-    for (const bureau of ["equifax", "experian", "transunion"]) {
-      const r = results[bureau] as { success: boolean; requestId?: string } | undefined;
-      if (r) meta[bureau] = { success: r.success, requestId: r.requestId };
-    }
-  } else if (type === "criminal_and_eviction") {
-    meta.criminal = { success: (results.criminal as { success: boolean })?.success };
-    meta.eviction = { success: (results.eviction as { success: boolean })?.success };
-  } else if (type === "ofac" || type === "global_watchlist") {
-    const data = results.data as { response?: { recordCount?: number } } | undefined;
-    meta.recordCount = data?.response?.recordCount ?? 0;
-    meta.success = results.success;
-  } else if (type === "bankruptcy") {
-    const data = results.data as { response?: { recordCount?: number } } | undefined;
-    meta.recordCount = data?.response?.recordCount ?? 0;
-    meta.success = results.success;
-  } else {
-    meta.success = results.success;
+function isPitchPointProduct(product: string): boolean {
+  return ["pitchpoint_blj", "pitchpoint_foreclosure", "pitchpoint_property"].includes(product);
+}
+
+/** Fetch native PDF from CRS for credit reports (2-step: JSON response has requestId) */
+async function fetchCreditPDF(product: string, results: unknown): Promise<ArrayBuffer | null> {
+  try {
+    const r = results as Record<string, unknown>;
+    const requestId = (r.requestId || r.RequestID) as string;
+    if (!requestId) return null;
+
+    const bureauMap: Record<string, "equifax" | "experian" | "transunion"> = {
+      equifax_credit: "equifax",
+      experian_credit: "experian",
+      transunion_credit: "transunion",
+    };
+    const bureau = bureauMap[product];
+    if (!bureau) return null;
+
+    const pdfResult = await getCreditReportPDF(bureau, requestId);
+    return pdfResult.success && pdfResult.pdf ? pdfResult.pdf : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Extract embedded base64 PDF from PitchPoint JSON response */
+function extractPitchPointPDF(results: unknown): Buffer | null {
+  try {
+    const r = results as Record<string, unknown>;
+    const data = r.data as Record<string, unknown>;
+    if (!data) return null;
+    const attachments = data.attachments as Record<string, unknown>;
+    if (!attachments) return null;
+    const attachmentArr = (attachments.attachment || []) as Record<string, unknown>[];
+    const pdfAttachment = attachmentArr.find(a => (a.contentType as string) === "application/pdf");
+    if (!pdfAttachment) return null;
+    const base64 = pdfAttachment.document as string;
+    if (!base64) return null;
+    return Buffer.from(base64, "base64");
+  } catch {
+    return null;
+  }
+}
+
+// ─── Deal Field Updates ─────────────────────────────────────────────────────
+
+/** Update deal-level creditScores and backgroundFlags from extracted report data */
+async function updateDealFields(
+  deal: typeof deals.$inferSelect,
+  product: string,
+  extracted: { type: string; extract: unknown },
+) {
+  const ext = extracted.extract as Record<string, unknown>;
+
+  // Credit score products → update deals.creditScores
+  if (isCreditProduct(product)) {
+    const scoreExtract = ext as CreditScoreExtract;
+    const existing = (deal.creditScores || {}) as Record<string, unknown>;
+    const bureauKey = product.replace("_credit", ""); // equifax, experian, transunion
+    existing[bureauKey] = scoreExtract.score;
+    existing[`${bureauKey}Details`] = {
+      score: scoreExtract.score,
+      tradelines: scoreExtract.tradelines,
+      collections: scoreExtract.collections,
+      inquiries: scoreExtract.inquiries,
+      late30: scoreExtract.late30,
+      late60: scoreExtract.late60,
+      late90: scoreExtract.late90,
+      totalBalance: scoreExtract.totalBalance,
+      pulledAt: scoreExtract.pulledAt,
+    };
+
+    // Recalculate middle score
+    const scores = [existing.equifax, existing.experian, existing.transunion]
+      .filter((s): s is number => typeof s === "number" && s > 0)
+      .sort((a, b) => a - b);
+    if (scores.length === 3) existing.middle = scores[1];
+    else if (scores.length === 2) existing.middle = Math.min(...scores);
+    else if (scores.length === 1) existing.middle = scores[0];
+    existing.pulledAt = new Date().toISOString();
+
+    await db.update(deals)
+      .set({ creditScores: existing, updatedAt: new Date() })
+      .where(eq(deals.id, deal.id));
+    return;
   }
 
-  return meta;
+  // Non-credit products → update deals.backgroundFlags
+  const existing = (deal.backgroundFlags || {}) as Record<string, unknown>;
+  const flagKey = product; // criminal, eviction, ofac, etc.
+
+  if (product === "criminal") {
+    const c = ext as { hitCount: number; pulledAt: string };
+    existing[flagKey] = { hitCount: c.hitCount, clear: c.hitCount === 0, pulledAt: c.pulledAt };
+  } else if (product === "eviction") {
+    const e = ext as { hitCount: number; pulledAt: string };
+    existing[flagKey] = { hitCount: e.hitCount, clear: e.hitCount === 0, pulledAt: e.pulledAt };
+  } else if (product === "ofac") {
+    const o = ext as { matchCount: number; clear: boolean; pulledAt: string };
+    existing[flagKey] = { matchCount: o.matchCount, clear: o.clear, pulledAt: o.pulledAt };
+  } else if (product === "global_watchlist") {
+    const w = ext as { matchCount: number; clear: boolean; pulledAt: string };
+    existing[flagKey] = { matchCount: w.matchCount, clear: w.clear, pulledAt: w.pulledAt };
+  } else if (product === "bankruptcy") {
+    const b = ext as { recordCount: number; pulledAt: string };
+    existing[flagKey] = { recordCount: b.recordCount, clear: b.recordCount === 0, pulledAt: b.pulledAt };
+  } else if (product === "lien_judgment") {
+    const l = ext as { recordCount: number; totalAmount: number; pulledAt: string };
+    existing[flagKey] = { recordCount: l.recordCount, totalAmount: l.totalAmount, clear: l.recordCount === 0, pulledAt: l.pulledAt };
+  } else {
+    existing[flagKey] = { completed: true, pulledAt: ext.pulledAt || new Date().toISOString() };
+  }
+
+  await db.update(deals)
+    .set({ backgroundFlags: existing, updatedAt: new Date() })
+    .where(eq(deals.id, deal.id));
 }
+
+// ─── Summarize results for vendor notes ──────────────────────────────────────
 
 function summarizeResults(results: Record<string, unknown>): string {
   const type = results.type as string;
