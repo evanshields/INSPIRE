@@ -4,6 +4,74 @@ Full handoff summaries from each build session. Newest first. These are designed
 
 ---
 
+## Session Handoff — 2026-03-18 (Session 10)
+
+### What Was Completed This Session
+
+**Platform Favicons (PRs #28, #29, #30)**
+- Unique Inspire favicon: white "I" on dark blue background for operations routes
+- USDV shield favicon for borrower-facing routes
+- Fixed middleware blocking dynamic `/icon-*` routes (2 iterations — `pathStartsWith` required `/` after prefix, switched to plain `startsWith`)
+
+**VPS2 Production Migration (PR #31)**
+- Dropped Vercel as production deployment — Inspire depends on OpenClaw (persistent process on VPS2 localhost), which Vercel serverless can't reach
+- Created `/api/admin/deploy` webhook endpoint with GitHub HMAC signature validation
+- Created `deploy.sh` script (git pull → npm ci → build → pm2 restart → health check)
+- Set up GitHub webhook to auto-deploy on merge to main
+- Hardened nginx: security headers, 50MB body limit, static caching, proxy timeouts
+- Rerouted Cloudflare tunnel through nginx (port 80) instead of direct to app (port 3001)
+- DNS cutover: deleted Vercel A records (76.76.21.21), created Cloudflare tunnel CNAMEs for inspire/borrow/upload subdomains
+- Vercel kept for PR preview deploys only
+
+**Login Improvements (PR #32)**
+- Show/hide password toggle on login form
+- Forgot password flow: sends HMAC-signed reset link via Resend (30min expiry)
+- Reset password page via `?reset=` URL param
+- No schema changes — tokens signed with ENCRYPTION_KEY
+
+### Key Technical Details
+- **Deploy flow**: merge to main → GitHub webhook POSTs to `/api/admin/deploy` → validates HMAC → spawns detached `deploy.sh` → git pull + build + pm2 restart
+- **Deploy webhook secret**: stored in `.env.local` as `DEPLOY_WEBHOOK_SECRET`, GitHub webhook ID: 601465968
+- **Favicon dynamic routes**: Next.js generates paths like `/icon-1atot2` — these must be in the middleware's always-allow list
+- **Tunnel through nginx**: `/etc/cloudflared/config.yml` points to port 80 (nginx) not 3001 (app), so nginx security headers apply
+- **Password reset tokens**: `base64url(userId:expiresMs:hmacSignature)` — no DB storage, validated via HMAC with ENCRYPTION_KEY
+- **Production traffic flow**: Browser → HTTPS → Cloudflare Edge → QUIC tunnel → cloudflared on VPS2 → nginx:80 → Next.js:3001
+
+### Current State
+- Branch: `handoff/session-10` (this handoff)
+- All 5 PRs (#28-#32) merged to main
+- Build: passing, deployed to VPS2 production
+- `inspire.usdvcapital.com` and `borrow.usdvcapital.com` served from VPS2 via Cloudflare tunnel
+- OpenClaw running on VPS2 Docker (ports 3000 gateway, 46180 web UI)
+- PM2 process `inspire` running on port 3001
+- GitHub webhook auto-deploy is ACTIVE
+
+### What Might Come Next
+- Remove custom domains from Vercel project settings (cleanup, low priority)
+- Test webhook auto-deploy end-to-end (merge a PR, verify VPS2 auto-deploys)
+- Test Quick App on production across all 5 loan types
+- Email with application access link after pre-approval
+- Switch to CRS production credentials
+- Quote Generation & Term Sheets (Phase 4)
+- Set up Atlas and Apex on VPS1 with GitHub + webhook deploy (prompts provided to Todd)
+
+### Files Changed
+- `src/app/(operations)/icon.tsx` — Inspire favicon (new)
+- `src/app/(public)/icon.tsx` — USDV favicon (new)
+- `src/app/api/admin/deploy/route.ts` — Webhook deploy endpoint (new)
+- `src/app/api/admin/forgot-password/route.ts` — Password reset email (new)
+- `src/app/api/admin/reset-password/route.ts` — Password reset handler (new)
+- `src/app/(operations)/login/page.tsx` — Show password, forgot/reset password UI
+- `src/middleware.ts` — Allow `/icon-*` routes, plain startsWith for always-allow
+- `deploy.sh` — VPS2 deploy script (new)
+- `docs/DEVELOPMENT-LOG.md` — Session 10 entry
+- `docs/SESSION-HANDOFFS.md` — This handoff
+- `/etc/nginx/sites-available/inspire` — Hardened nginx config (not in git)
+- `/etc/cloudflared/config.yml` — Tunnel through nginx (not in git)
+- `.env.local` — Added DEPLOY_WEBHOOK_SECRET (not in git)
+
+---
+
 ## Session Handoff — 2026-03-18 (Session 9, continued)
 
 ### What Was Completed This Session (Part 2)

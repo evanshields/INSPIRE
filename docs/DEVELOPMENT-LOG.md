@@ -4,6 +4,62 @@ Updates are listed newest-first. Each entry summarizes what changed, why, and an
 
 ---
 
+## 2026-03-18 (Session 10) — VPS2 Production Migration, Platform Favicons & Login Improvements
+
+**Built by:** Todd + Claude Code
+
+### Platform Favicons (PRs #28, #29, #30)
+- Created dynamic `icon.tsx` for operations route group — white "I" on dark blue background
+- Created dynamic `icon.tsx` for public route group — USDV shield icon on white
+- Fixed middleware blocking dynamic `/icon-*` routes (redirected to /dashboard on inspire subdomain)
+- Root cause: `pathStartsWith()` required `/` after prefix but icon routes use `-` (e.g. `/icon-1atot2`)
+- Fixed by switching to plain `startsWith` for the always-allow prefix check
+
+### VPS2 Production Migration (PR #31)
+- **Decision: Dropped Vercel as production deployment** — Inspire depends on OpenClaw (persistent process on VPS2), which Vercel's serverless model can't reach. Same issue as Atlas on VPS1.
+- Created `/api/admin/deploy` webhook endpoint — validates GitHub HMAC signature, triggers deploy on push to main
+- Created `deploy.sh` — git pull, npm ci, npm run build, pm2 restart, health check
+- Set up GitHub webhook (ID: 601465968) pointing to `inspire.usdvcapital.com/api/admin/deploy`
+- Hardened nginx config: explicit server_name, security headers (X-Frame-Options, X-Content-Type-Options, Referrer-Policy), client_max_body_size 50m, static asset caching, proxy timeouts
+- Rerouted Cloudflare tunnel through nginx (port 3001 → 80) so security headers apply to tunnel traffic
+- DNS cutover: deleted Vercel A records (76.76.21.21) for inspire/borrow/upload, created tunnel CNAME records via Cloudflare API
+- Verified both subdomains returning 200 with security headers through Cloudflare tunnel
+- **Vercel kept for preview deploys on PRs** — removed as production target, still useful for Todd's visual PR review workflow
+
+### Login Improvements (PR #32)
+- Added show/hide password toggle (eye icon) on login form
+- Added "Forgot password?" flow: sends HMAC-signed reset link via Resend email (30min expiry)
+- Reset password page activates via `?reset=` URL param — validates token, updates bcrypt hash
+- No schema changes — uses signed tokens with ENCRYPTION_KEY
+- Wrapped `useSearchParams` in Suspense boundary (Next.js requirement for static generation)
+- Reset Todd's admin password during migration (cookie domain issue after DNS switch)
+
+### Infrastructure Changes (not in git)
+- `/etc/nginx/sites-available/inspire` — production-hardened config
+- `/etc/cloudflared/config.yml` — tunnel routes through nginx (port 80) instead of direct to app (port 3001)
+- `.env.local` — added `DEPLOY_WEBHOOK_SECRET`
+- GitHub webhook configured on USDVCapital-Dev/Inspire repo
+
+### New Files
+- `src/app/(operations)/icon.tsx` — Inspire favicon (white I, dark blue bg)
+- `src/app/(public)/icon.tsx` — USDV favicon (shield icon, white bg)
+- `src/app/api/admin/deploy/route.ts` — GitHub webhook deploy endpoint
+- `src/app/api/admin/forgot-password/route.ts` — Password reset email sender
+- `src/app/api/admin/reset-password/route.ts` — Password reset handler
+- `deploy.sh` — VPS2 deploy script
+
+### Decisions Made
+- Vercel removed as production target because OpenClaw is a persistent process that Vercel can't reach — same architecture constraint as Atlas
+- Kept Vercel for PR preview deploys (Todd reviews visually, doesn't read code)
+- Webhook auto-deploy pattern (same as Atlas on VPS1) instead of manual deploy.sh
+- Tunnel routed through nginx for security header enforcement
+- Password reset uses HMAC-signed tokens (no schema changes) with ENCRYPTION_KEY as the secret
+- Atlas stays private in USDVCapital-Dev org (Todd only), Apex gets Evan invited
+
+### PRs: #28 (favicons), #29 (middleware fix v1), #30 (middleware fix v2), #31 (VPS2 deploy), #32 (login improvements)
+
+---
+
 ## 2026-03-18 (Session 9) — Report Extraction, Dashboard Cards, Branded PDFs & Application Flow Redesign
 
 **Built by:** Todd + Claude Code
