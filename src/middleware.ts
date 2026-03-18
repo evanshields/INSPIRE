@@ -67,8 +67,8 @@ export function middleware(request: NextRequest) {
   const hostname = getHostname(request);
   const platform = getPlatform(hostname);
 
-  // Always allow static assets
-  if (pathStartsWith(pathname, ALWAYS_ALLOW_PREFIXES)) {
+  // Always allow static assets and generated icons
+  if (ALWAYS_ALLOW_PREFIXES.some((p) => pathname === p || pathname.startsWith(p))) {
     return NextResponse.next();
   }
 
