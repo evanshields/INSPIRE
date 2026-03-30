@@ -15,7 +15,7 @@ import { MetricsBar, MetricCard } from "./metrics-bar";
 
 // ─── Helper: Extract sizing inputs from any app type ─────────────────────────
 
-function extractSizingInputs(app: any, appType: string) {
+export function extractSizingInputs(app: any, appType: string) {
   let creditScore = 0;
   let experience36mo = 0;
   let purchasePrice = 0;
@@ -120,13 +120,13 @@ function extractSizingInputs(app: any, appType: string) {
   };
 }
 
-function parseNum(v: any): number {
+export function parseNum(v: any): number {
   if (!v) return 0;
   const n = typeof v === "string" ? parseFloat(v.replace(/[,$]/g, "")) : Number(v);
   return isNaN(n) ? 0 : n;
 }
 
-function parseCreditScore(v: any): number {
+export function parseCreditScore(v: any): number {
   if (!v) return 0;
   const s = String(v);
   // Handle ranges like "700-739", "780+"
@@ -135,7 +135,7 @@ function parseCreditScore(v: any): number {
   return parseNum(v);
 }
 
-function parseExperience(v: any): number {
+export function parseExperience(v: any): number {
   if (!v) return 0;
   const s = String(v);
   if (s.includes("10+") || s.includes("10")) return 10;

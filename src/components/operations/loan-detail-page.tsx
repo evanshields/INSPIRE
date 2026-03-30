@@ -20,6 +20,7 @@ import {
   type FieldDef,
 } from "./editable-section";
 import { DealSizingCompact, DealSizingExpanded } from "./deal-sizing-card";
+import { SuggestedRateCard } from "./suggested-rate-card";
 import { DocumentUpload } from "./document-upload";
 import { DocumentList } from "./document-list";
 import { UploadTokenManager } from "./upload-token-manager";
@@ -389,8 +390,9 @@ export function LoanDetailPage({
         </TabsContent>
 
         {/* ─── Deal Sizing Tab ─────────────────────────────────── */}
-        <TabsContent value="sizing" className="mt-6">
+        <TabsContent value="sizing" className="mt-6 space-y-6">
           <DealSizingExpanded app={app} appType={appType} />
+          <SuggestedRateCard app={app} appType={appType} />
         </TabsContent>
 
         {/* ─── Documents Tab ───────────────────────────────────── */}

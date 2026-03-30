@@ -535,6 +535,44 @@ export const vendorReports = pgTable(
   ]
 );
 
+// ─── Quotes ─────────────────────────────────────────────────────────────────
+
+export const quotes = pgTable(
+  "quotes",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`'QTE-' || UPPER(SUBSTRING(gen_random_uuid()::text, 1, 8))`),
+    dealId: varchar("deal_id").notNull(),
+    status: text("status").notNull().default("draft"),
+    // draft | sent | accepted | expired | withdrawn
+    loanType: text("loan_type").notNull(),
+    loanAmount: integer("loan_amount").notNull(),
+    rate: text("rate").notNull(), // "10.50"
+    points: text("points").notNull(), // "2.00"
+    term: integer("term"), // months
+    structure: text("structure"), // "io" | "amortizing"
+    prepayPenalty: text("prepay_penalty"), // "none" | "1yr" | "2yr" | "3yr" | "5yr"
+    lenderFee: integer("lender_fee"),
+    originationCost: integer("origination_cost"),
+    monthlyPayment: integer("monthly_payment"),
+    estimatedCashToClose: integer("estimated_cash_to_close"),
+    pricingSnapshot: jsonb("pricing_snapshot"),
+    expiresAt: timestamp("expires_at"),
+    sentAt: timestamp("sent_at"),
+    acceptedAt: timestamp("accepted_at"),
+    notes: text("notes"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("idx_quotes_deal").on(table.dealId),
+    index("idx_quotes_status").on(table.status),
+    index("idx_quotes_created").on(table.createdAt),
+  ]
+);
+
 // Type exports for use in API routes
 export type QuickApplication = typeof quickApplications.$inferSelect;
 export type NewQuickApplication = typeof quickApplications.$inferInsert;
@@ -562,3 +600,5 @@ export type Task = typeof tasks.$inferSelect;
 export type NewTask = typeof tasks.$inferInsert;
 export type VendorReport = typeof vendorReports.$inferSelect;
 export type NewVendorReport = typeof vendorReports.$inferInsert;
+export type Quote = typeof quotes.$inferSelect;
+export type NewQuote = typeof quotes.$inferInsert;

@@ -165,6 +165,11 @@ export const ACTIVITY_TYPES = [
   "checklist_ordered",
   "document_uploaded",
   "document_request_sent",
+  "quote_created",
+  "quote_updated",
+  "quote_sent",
+  "quote_accepted",
+  "quote_withdrawn",
 ] as const;
 
 // Quick app loan type display labels
@@ -270,6 +275,43 @@ export const TASK_CATEGORY_LABELS: Record<string, string> = {
 // Task priorities & statuses
 export const TASK_PRIORITIES = ["low", "medium", "high", "urgent"] as const;
 export const TASK_STATUSES = ["open", "in_progress", "complete", "cancelled"] as const;
+
+// Quote statuses
+export const QUOTE_STATUSES = [
+  "draft", "sent", "accepted", "expired", "withdrawn",
+] as const;
+
+export const QUOTE_STATUS_LABELS: Record<string, string> = {
+  draft: "Draft",
+  sent: "Sent",
+  accepted: "Accepted",
+  expired: "Expired",
+  withdrawn: "Withdrawn",
+};
+
+export const QUOTE_STRUCTURES = ["io", "amortizing"] as const;
+
+export const PREPAY_TERMS = [
+  "none",
+  "1yr",
+  "2yr_stepdown",
+  "3yr_stepdown",
+  "5yr_stepdown",
+  "5yr_min_interest",
+  "7yr_stepdown",
+  "7yr_min_interest",
+] as const;
+
+export const PREPAY_TERM_LABELS: Record<string, string> = {
+  none: "No Prepay Penalty",
+  "1yr": "1 Year (1%)",
+  "2yr_stepdown": "2 Year Step-down (2%/1%)",
+  "3yr_stepdown": "3 Year Step-down (3%/2%/1%)",
+  "5yr_stepdown": "5 Year Step-down (5%/4%/3%/2%/1%)",
+  "5yr_min_interest": "5 Year (60 Mo) Minimum Interest",
+  "7yr_stepdown": "7 Year Step-down (7%/6%/5%/4%/3%/2%/1%)",
+  "7yr_min_interest": "7 Year (84 Mo) Minimum Interest",
+};
 
 // Decision display config
 export const DECISION_CONFIG = {
